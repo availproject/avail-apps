@@ -1,6 +1,6 @@
 # Avail Explorer
 
-The [Avail explorer](https://github.com/availproject/avail-apps) is a fork of [Polkadot.js Apps](https://github.com/polkadot-js/apps). See [APP.md](APP.md) for network support, source revisions and verification status.
+The [Avail explorer](https://github.com/availproject/avail-apps) is a fork of [Polkadot.js Apps](https://github.com/polkadot-js/apps).
 
 ## Local development
 

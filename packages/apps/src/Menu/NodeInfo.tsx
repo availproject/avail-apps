@@ -13,8 +13,16 @@ function NodeInfo ({ className = '' }: Props): React.ReactElement<Props> {
 
   return (
     <StyledDiv className={`${className} media--1400 highlight--color-contrast ui--NodeInfo`}>
-      <a href='https://github.com/availproject/avail' rel='noreferrer' target='_blank'>availproject/avail</a>
-      <a href='https://github.com/availproject/avail-apps' rel='noreferrer' target='_blank'>availproject/avail-apps</a>
+      <a
+        href='https://github.com/availproject/avail'
+        rel='noreferrer'
+        target='_blank'
+      >availproject/avail</a>
+      <a
+        href='https://github.com/availproject/avail-apps'
+        rel='noreferrer'
+        target='_blank'
+      >availproject/avail-apps</a>
       <div>{api.libraryInfo.replace('@polkadot/api', 'Polkadot.js API')}</div>
     </StyledDiv>
   );

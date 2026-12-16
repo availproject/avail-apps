@@ -68,6 +68,7 @@ function groupByValidator (allRewards: Record<string, DeriveStakerReward[]>): Pa
                 if (!reward.isClaimed) {
                   entry.available = entry.available.add(value);
                 }
+
                 entry.total = entry.total.add(total);
               } else {
                 grouped.push({

@@ -12,5 +12,11 @@ export default [
       // we generally use this in isFunction, not via calling
       '@typescript-eslint/unbound-method': 'off'
     }
+  },
+  {
+    files: ['packages/apps-config/src/api/chain/{avail,infinity}.ts'],
+    rules: {
+      'sort-keys': 'off'
+    }
   }
 ];

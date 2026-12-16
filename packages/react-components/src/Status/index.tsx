@@ -111,7 +111,10 @@ function renderItem ({ error, extrinsic, id, removeItem, result, rpc, status }: 
     }
   }
 
-  const blockNumber: unknown = result?.blockNumber;
+  const txResult: unknown = result;
+  const blockNumber = txResult && typeof txResult === 'object' && 'blockNumber' in txResult
+    ? txResult.blockNumber
+    : undefined;
   const icon = signerIconName(status) as 'ban' | 'spinner';
 
   return (

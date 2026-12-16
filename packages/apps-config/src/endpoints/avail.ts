@@ -1,3 +1,6 @@
+// Copyright 2017-2026 @polkadot/apps-config authors & contributors
+// SPDX-License-Identifier: Apache-2.0
+
 import type { EndpointOption } from './types.js';
 
 function rpcUrl (value: string | undefined, defaultUrl: `wss://${string}`): `wss://${string}` {
@@ -35,15 +38,15 @@ export const prodChains: EndpointOption[] = [
 
 export const testChains: EndpointOption[] = [
   {
-    info: 'avail-turing',
-    providers: { Avail: rpcUrl(process.env.TURING_URL, 'wss://turing-rpc.avail.so/ws') },
-    text: 'Turing Testnet',
-    ui: availUi('#101010')
-  },
-  {
     info: 'avail-infinity-turing',
     providers: { Avail: rpcUrl(process.env.INFINITY_TURING_URL, 'wss://infinity-turing-rpc.avail.so/ws') },
     text: 'Infinity Turing Testnet',
     ui: availUi('#995000')
+  },
+  {
+    info: 'avail-turing',
+    providers: { Avail: rpcUrl(process.env.TURING_URL, 'wss://turing-rpc.avail.so/ws') },
+    text: 'Turing Testnet',
+    ui: availUi('#101010')
   }
 ];

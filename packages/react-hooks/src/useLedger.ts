@@ -22,8 +22,8 @@ import { useApi } from './useApi.js';
 
 interface StateBase {
   hasLedgerChain: boolean;
-  isAvailLedger: boolean;
   hasWebUsb: boolean;
+  isAvailLedger: boolean;
   isLedgerCapable: boolean;
   isLedgerEnabled: boolean;
 }
@@ -34,8 +34,8 @@ interface State extends StateBase {
 
 const EMPTY_STATE: StateBase = {
   hasLedgerChain: false,
-  isAvailLedger: false,
   hasWebUsb: false,
+  isAvailLedger: false,
   isLedgerCapable: false,
   isLedgerEnabled: false
 };
@@ -98,8 +98,8 @@ function getState (api: ApiPromise): StateBase {
 
   return {
     hasLedgerChain,
-    isAvailLedger,
     hasWebUsb,
+    isAvailLedger,
     isLedgerCapable,
     isLedgerEnabled: isLedgerCapable && settings.ledgerConn !== 'none'
   };

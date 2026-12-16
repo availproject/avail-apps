@@ -26,7 +26,7 @@ function useChainInfoImpl (): ChainInfo | null {
         genesisHash: api.genesisHash.toHex(),
         icon: getSystemIcon(systemName, specName),
         metaCalls: base64Encode(api.runtimeMetadata.asCallsOnly.toU8a()),
-        specVersion: api.runtimeVersion.specVersion.toNumber(),
+        specVersion: Number(specVersion),
         ss58Format: isNumber(api.registry.chainSS58)
           ? api.registry.chainSS58
           : DEFAULT_SS58.toNumber(),

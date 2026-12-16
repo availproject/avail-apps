@@ -79,6 +79,12 @@ function NetworkSpecs ({ chainInfo, className }: Props): React.ReactElement<Prop
     });
   }, [chainInfo, systemChain]);
 
+  const _onResetCheckAppId = useCallback((): void => {
+    if (chainInfo) {
+      resetExtensionProperties(chainInfo.genesisHash);
+    }
+  }, [chainInfo]);
+
   const _onChangeColor = useCallback(
     (color: string): void => setNetworkSpecs({ color }),
     []
@@ -242,7 +248,7 @@ function NetworkSpecs ({ chainInfo, className }: Props): React.ReactElement<Prop
               <Button
                 icon='redo'
                 label={`${t('Reset')} CheckAppId`}
-                onClick={() => resetExtensionProperties(chainInfo.genesisHash)}
+                onClick={_onResetCheckAppId}
               />
             </Button.Group>
           </td>

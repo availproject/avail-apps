@@ -11,7 +11,6 @@ import aresGladios from './ares-gladios.js';
 import aresParachain from './ares-parachain.js';
 import argon from './argon.js';
 import astar from './astar.js';
-import avail from './avail.js';
 import bajun from './bajun.js';
 import basilisk from './basilisk.js';
 import beresheet from './beresheet.js';
@@ -22,6 +21,7 @@ import bitcountry from './bitcountry.js';
 import bitcountryPioneer from './bitcountry-pioneer.js';
 import bitcountryParachain from './bitcountry-rococo.js';
 import bittensor from './bittensor.js';
+import bulletin from './bulletin.js';
 import centrifuge from './centrifuge.js';
 import centrifugeChain from './centrifuge-chain.js';
 import chainx from './chainx.js';
@@ -35,7 +35,6 @@ import crownSterlingChain from './crown-sterling.js';
 import crust from './crust.js';
 import testPara from './cumulus-test-parachain.js';
 import curio from './curio.js';
-import dataavail from './dataavail.js';
 import datahighwayParachain from './datahighway.js';
 import dockMainnet from './dock-mainnet.js';
 import dockTestnet from './dock-testnet.js';
@@ -162,7 +161,6 @@ const spec: Record<string, OverrideBundleDefinition> = {
   argon,
   asgard: bifrostAsgard,
   astar,
-  avail,
   bajun,
   basilisk,
   beresheet,
@@ -171,6 +169,9 @@ const spec: Record<string, OverrideBundleDefinition> = {
   'bitcountry-node': bitcountry,
   'bitcountry-parachain': bitcountryParachain,
   bittensor,
+  'bulletin-paseo': bulletin,
+  'bulletin-polkadot': bulletin,
+  'bulletin-westend': bulletin,
   centrifuge,
   'centrifuge-chain': centrifugeChain,
   chainx,
@@ -188,7 +189,6 @@ const spec: Record<string, OverrideBundleDefinition> = {
   'cumulus-test-parachain': testPara,
   'curio-mainnet': curio,
   'curio-testnet': curio,
-  'data-avail': dataavail,
   datahighway: westlake,
   'datahighway-parachain': datahighwayParachain,
   dawn: eave,

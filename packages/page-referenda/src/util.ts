@@ -2,19 +2,25 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ApiPromise } from '@polkadot/api';
-import type { PalletConvictionVotingTally, PalletRankedCollectiveTally, PalletReferendaCurve, PalletReferendaReferendumInfoConvictionVotingTally, PalletReferendaReferendumInfoRankedCollectiveTally, PalletReferendaTrackInfo } from '@polkadot/types/lookup';
-import type { CurveGraph, TrackDescription, TrackInfoExt } from './types.js';
+import type { PalletConvictionVotingTally, PalletRankedCollectiveTally, PalletReferendaCurve, PalletReferendaReferendumInfoConvictionVotingTally, PalletReferendaReferendumInfoRankedCollectiveTally, PalletReferendaTrackDetails } from '@polkadot/types/lookup';
+import type { CurveGraph, PalletReferenda, TrackDescription, TrackInfo, TrackInfoExt } from './types.js';
 
 import { getGovernanceTracks } from '@polkadot/apps-config';
 import { BN, BN_BILLION, BN_ONE, BN_ZERO, bnMax, bnMin, formatNumber, objectSpread, stringPascalCase } from '@polkadot/util';
 
 const CURVE_LENGTH = 500;
 
-export function getTrackName (trackId: BN, { name }: PalletReferendaTrackInfo): string {
+// The runtime stores track names in a fixed-width field, so anything shorter
+// arrives NUL-padded to the full width - strip that before we use the name
+export function getRawTrackName ({ name }: PalletReferendaTrackDetails): string {
+  return name.toString().replace(/\0/g, '');
+}
+
+export function getTrackName (trackId: BN, details: PalletReferendaTrackDetails): string {
   return `${
     formatNumber(trackId)
   } / ${
-    name
+    getRawTrackName(details)
       .replace(/_/g, ' ')
       .split(' ')
       .map(stringPascalCase)
@@ -22,19 +28,52 @@ export function getTrackName (trackId: BN, { name }: PalletReferendaTrackInfo): 
   }`;
 }
 
+// The names of the variants on the pallet-specific Origins enum, as the runtime
+// declares it on the first argument of the referenda submit call
+function getOriginNames (api: ApiPromise, palletReferenda: string): string[] | null {
+  try {
+    const { lookup } = api.registry;
+    const caller = lookup.getSiType(api.tx[palletReferenda as PalletReferenda].submit.meta.fields[0].type);
+    const origins = caller.def.asVariant.variants.find(({ name }) => name.eq('Origins'));
+
+    return origins?.fields.length === 1
+      ? lookup
+        .getSiType(origins.fields[0].type)
+        .def.asVariant.variants
+        .map(({ name }) => name.toString())
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+// Chains gain tracks over time, so where we have no hardcoded entry we derive the
+// origin from the metadata - a track origin is the PascalCase of the track name,
+// which we only use when the runtime actually declares a variant of that name
+function getDerivedTrack (api: ApiPromise, palletReferenda: string, trackName: string): TrackInfo | undefined {
+  if (trackName === 'root') {
+    return { origin: { system: 'Root' } };
+  }
+
+  const originName = stringPascalCase(trackName);
+
+  return getOriginNames(api, palletReferenda)?.includes(originName)
+    ? { origin: { Origins: originName } }
+    : undefined;
+}
+
 export function getTrackInfo (api: ApiPromise, specName: string, palletReferenda: string, tracks: TrackDescription[], trackId?: number): TrackInfoExt | undefined {
   let info: TrackInfoExt | undefined;
 
   if (tracks && trackId !== undefined && trackId !== -1) {
-    const originMap = getGovernanceTracks(api, specName, palletReferenda);
     const track = tracks.find(({ id }) => id.eqn(trackId));
 
-    if (track && originMap) {
-      const trackName = track.info.name.toString();
-      const base = originMap.find(({ id, name }) =>
+    if (track) {
+      const trackName = getRawTrackName(track.info);
+      const base = getGovernanceTracks(api, specName, palletReferenda)?.find(({ id, name }) =>
         id === trackId &&
         name === trackName
-      );
+      ) || getDerivedTrack(api, palletReferenda, trackName);
 
       if (base) {
         info = objectSpread<TrackInfoExt>({
@@ -66,6 +105,11 @@ export function curveThreshold (curve: PalletReferendaCurve, input: BN, div: BN)
 
   if (curve.isLinearDecreasing) {
     const { ceil, floor, length } = curve.asLinearDecreasing;
+
+    // if divisor is zero, we return the max
+    if (length.isZero()) {
+      return BN_BILLION;
+    }
 
     // *ceil - (x.min(*length).saturating_div(*length, Down) * (*ceil - *floor))
     // NOTE: We first multiply, then divide (since we work with fractions)
@@ -206,7 +250,7 @@ export function curveDelay (curve: PalletReferendaCurve, input: BN, div: BN): BN
   throw new Error(`Unknown curve found ${curve.type}`);
 }
 
-export function calcDecidingEnd (totalEligible: BN, tally: PalletRankedCollectiveTally | PalletConvictionVotingTally, { decisionPeriod, minApproval, minSupport }: PalletReferendaTrackInfo, since: BN): BN | undefined {
+export function calcDecidingEnd (totalEligible: BN, tally: PalletRankedCollectiveTally | PalletConvictionVotingTally, { decisionPeriod, minApproval, minSupport }: PalletReferendaTrackDetails, since: BN): BN | undefined {
   const support = isConvictionTally(tally)
     ? tally.support
     : tally.bareAyes;
@@ -223,7 +267,7 @@ export function calcDecidingEnd (totalEligible: BN, tally: PalletRankedCollectiv
   );
 }
 
-export function calcCurves ({ decisionPeriod, minApproval, minSupport }: PalletReferendaTrackInfo): CurveGraph {
+export function calcCurves ({ decisionPeriod, minApproval, minSupport }: PalletReferendaTrackDetails): CurveGraph {
   const approval = new Array<BN>(CURVE_LENGTH);
   const support = new Array<BN>(CURVE_LENGTH);
   const x = new Array<BN>(CURVE_LENGTH);

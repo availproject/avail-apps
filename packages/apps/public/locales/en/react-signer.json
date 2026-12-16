@@ -1,7 +1,5 @@
 {
   "Adding an optional tip to the transaction could allow for higher priority, especially when the chain is busy.": "Adding an optional tip to the transaction could allow for higher priority, especially when the chain is busy.",
-  "App Id": "App Id",
-  "Application Id.": "Application Id.",
   "Authorize transaction": "Authorize transaction",
   "By selecting this option, the transaction fee will be automatically deducted from the specified asset, ensuring a seamless and efficient payment process.": "By selecting this option, the transaction fee will be automatically deducted from the specified asset, ensuring a seamless and efficient payment process.",
   "Current account nonce: {{accountNonce}}": "Current account nonce: {{accountNonce}}",
@@ -22,7 +20,6 @@
   "Sign and Submit": "Sign and Submit",
   "Sign via Qr": "Sign via Qr",
   "Signed transaction": "Signed transaction",
-  "Specify different Application Id for this Tx": "Specify different Application Id for this Tx",
   "Submit (no signature)": "Submit (no signature)",
   "Submit individual": "Submit individual",
   "Submit {{queueSize}} items": "Submit {{queueSize}} items",

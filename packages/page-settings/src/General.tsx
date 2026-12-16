@@ -187,11 +187,11 @@ function General ({ className = '' }: Props): React.ReactElement<Props> {
           </div>
           <div className='ui--row'>
             <Dropdown
-              defaultValue={'chainSpecific'} // state.ledgerApp
+              defaultValue={state.ledgerApp}
               isDisabled={!hasLedgerChain}
               label={t('manage ledger app')}
               onChange={_handleChange('ledgerApp')}
-              options={_ledgerAppOptions.filter((x) => x.value === 'chainSpecific')}
+              options={_ledgerAppOptions}
             />
           </div>
           {hasWebUsb

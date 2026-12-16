@@ -8,8 +8,6 @@ import type { ICompact, INumber } from '@polkadot/types/types';
 import React, { useMemo } from 'react';
 
 import { AddressMini, LinkExternal, styled } from '@polkadot/react-components';
-import { getExplorerLink } from '@polkadot/react-components/util';
-import { useApi } from '@polkadot/react-hooks';
 import { convertWeight } from '@polkadot/react-hooks/useWeight';
 import { CallExpander } from '@polkadot/react-params';
 import { BN, formatNumber } from '@polkadot/util';
@@ -69,7 +67,6 @@ function filterEvents (index: number, events?: KeyedEvent[] | null, maxBlockWeig
 
 function ExtrinsicDisplay ({ blockNumber, className = '', events, index, maxBlockWeight, value, withLink }: Props): React.ReactElement<Props> {
   const { t } = useTranslation();
-  const { apiUrl } = useApi();
 
   const link = useMemo(
     () => withLink
@@ -132,13 +129,6 @@ function ExtrinsicDisplay ({ blockNumber, className = '', events, index, maxBloc
           withHash
           withSignature
         />
-        <a
-          href={getExplorerLink(`${blockNumber ? blockNumber.toString() : '0'}-${index}`, 'extrinsic', apiUrl)}
-          rel='noreferrer'
-          target={'_blank'}
-        >
-          {'View in explorer'}
-        </a>
         {link && (
           <a
             className='isDecoded'

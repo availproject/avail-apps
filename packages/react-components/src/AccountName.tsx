@@ -76,8 +76,7 @@ export const MATCHERS: AddrMatcher[] = [
   createNumMatcher('modlpy/nopls\x00', 'Pool', 'Stash'),
   createNumMatcher('modlpy/nopls\x01', 'Pool', 'Reward'),
   createNumMatcher('para', 'Child'),
-  createNumMatcher('sibl', 'Sibling'),
-  createAllMatcher('modlavl/brdg', 'Bridge')
+  createNumMatcher('sibl', 'Sibling')
 ];
 
 const displayCache = new Map<string, React.ReactNode>();

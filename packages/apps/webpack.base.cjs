@@ -9,10 +9,6 @@ const CopyWebpackPlugin = require('copy-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const webpack = require('webpack');
 
-require('dotenv').config({
-  path: '../../.env'
-});
-
 const findPackages = require('../../scripts/findPackages.cjs');
 
 function createWebpack (context, mode = 'production') {
@@ -138,11 +134,7 @@ function createWebpack (context, mode = 'production') {
       }),
       new webpack.DefinePlugin({
         'process.env': {
-          MAINNET_LC: JSON.stringify(process.env.MAINNET_LC),
-          MAINNET_URL: JSON.stringify(process.env.MAINNET_URL),
           NODE_ENV: JSON.stringify(mode),
-          TURING_LC: JSON.stringify(process.env.TURING_LC),
-          TURING_URL: JSON.stringify(process.env.TURING_URL),
           WS_URL: JSON.stringify(process.env.WS_URL)
         }
       }),

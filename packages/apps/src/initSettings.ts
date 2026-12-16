@@ -9,16 +9,12 @@ import { extractIpfsDetails } from '@polkadot/react-hooks/useIpfs';
 import { settings } from '@polkadot/ui-settings';
 import { assert } from '@polkadot/util';
 
-import { getLCFromUrl } from '../../apps-config/src/variables/config.js';
-
-function networkOrUrl (apiUrl: string, lcUrl: string): void {
+function networkOrUrl (apiUrl: string): void {
   if (apiUrl.startsWith('light://')) {
     console.log('Light endpoint=', apiUrl.replace('light://', ''));
   } else {
     console.log('WS endpoint=', apiUrl);
   }
-
-  console.log('LC endpoint=', lcUrl);
 }
 
 function getApiUrl (): string {
@@ -62,40 +58,10 @@ function getApiUrl (): string {
       : 'ws://127.0.0.1:9944'; // nothing found, go local
 }
 
-function getLightClientUrl (apiUrl: string): string {
-  // we split here so that both these forms are allowed
-  //  - http://localhost:3000/?light=https://mainnet.avail.tools/#/explorer
-  //  - http://localhost:3000/#/explorer?light=https://mainnet.avail.tools/light/v1
-  const urlOptions = queryString.parse(location.href.split('?')[1]);
-
-  // if specified, this takes priority
-  if (urlOptions.light) {
-    assert(!Array.isArray(urlOptions.light), 'Invalid LC endpoint specified');
-    const url = decodeURIComponent(urlOptions.light.split('#')[0]);
-
-    assert(url.startsWith('http://') || url.startsWith('https://'), 'Non-prefixed http/https url');
-
-    return url;
-  }
-
-  const stored = window.localStorage.getItem('lcUrl');
-  const fallUrl = getLCFromUrl(apiUrl);
-
-  console.log('LC fallback=', fallUrl);
-  const fallbackUrl = fallUrl;
-
-  // via settings, or the default chain
-  return (stored !== null && stored !== undefined)
-    ? stored // keep as-is
-    : fallbackUrl;
-}
-
 // There cannot be a Substrate Connect light client default (expect only jrpc EndpointType)
 const apiUrl = getApiUrl();
-const lcUrl = getLightClientUrl(apiUrl);
 
 // set the default as retrieved here
 settings.set({ apiUrl });
-window.localStorage.setItem('lcUrl', lcUrl);
 
-networkOrUrl(apiUrl, lcUrl);
+networkOrUrl(apiUrl);

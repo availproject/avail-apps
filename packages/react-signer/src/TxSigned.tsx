@@ -23,13 +23,12 @@ import { web3FromSource } from '@polkadot/extension-dapp';
 import { Button, ErrorBoundary, Modal, Output, styled, Toggle } from '@polkadot/react-components';
 import { useApi, useLedger, useQueue, useToggle } from '@polkadot/react-hooks';
 import { keyring } from '@polkadot/ui-keyring';
-// import { settings } from '@polkadot/ui-settings';
-import { assert, BN_ZERO, nextTick } from '@polkadot/util';
+import { settings } from '@polkadot/ui-settings';
+import { assert, nextTick } from '@polkadot/util';
 import { addressEq } from '@polkadot/util-crypto';
 
 import { AccountSigner, LedgerSigner, QrSigner } from './signers/index.js';
 import Address from './Address.js';
-import AppId from './AppId.js';
 import PayWithAsset from './PayWithAsset.js';
 import Qr from './Qr.js';
 import SignFields from './SignFields.js';
@@ -174,7 +173,11 @@ async function wrapTx (api: ApiPromise, currentItem: QueueTx, { isMultiCall, mul
       timepoint = info.unwrap().when;
     }
 
-    tx = isMultiCall
+    // Check if this is the first approval (no existing multisig)
+    const isFirstApproval = info.isNone;
+    const shouldUseAsMulti = isFirstApproval || isMultiCall;
+
+    tx = shouldUseAsMulti
       ? api.tx[multiModule].asMulti.meta.args.length === 5
         // We are doing toHex here since we have a Vec<u8> input
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
@@ -245,13 +248,11 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
   const [isSubmit, setIsSubmit] = useState(true);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [senderInfo, setSenderInfo] = useState<AddressProxy>(() => ({ isMultiCall: false, isUnlockCached: false, multiRoot: null, proxyRoot: null, signAddress: requestAddress, signPassword: '' }));
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
   const [signedOptions, setSignedOptions] = useState<ExtendedSignerOptions>({});
   const [signedTx, setSignedTx] = useState<string | null>(null);
   const [{ innerHash, innerTx }, setCallInfo] = useState<InnerTx>(EMPTY_INNER);
   const [tip, setTip] = useState<BN | undefined>();
   const [initialIsQueueSubmit] = useState(isQueueSubmit);
-  const [appId, setAppId] = useState(BN_ZERO);
 
   useEffect((): void => {
     setFlags(tryExtract(senderInfo.signAddress));
@@ -295,7 +296,7 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
           passwordError = unlockAccount(senderInfo);
         } else if (flags.isHardware) {
           try {
-            const currApp = 'chainSpecific' as string; // settings.get().ledgerApp;
+            const currApp = settings.get().ledgerApp;
             const ledger = getLedger();
 
             if (currApp === 'migration' || currApp === 'generic') {
@@ -343,16 +344,15 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
       if (senderInfo.signAddress) {
         const [tx, [status, pairOrAddress, options, isMockSign]] = await Promise.all([
           wrapTx(api, currentItem, senderInfo),
-          extractParams(api, senderInfo.signAddress, { appId, nonce: -1, tip, withSignedTransaction: true, ...signedOptions } as Partial<SignerOptions>, getLedger, setQrState)
+          extractParams(api, senderInfo.signAddress, { nonce: -1, tip, withSignedTransaction: true, ...signedOptions }, getLedger, setQrState)
         ]);
 
         queueSetTxStatus(currentItem.id, status);
-        console.log(`Options: ${JSON.stringify(options)}`);
 
         await signAndSend(queueSetTxStatus, currentItem, tx, pairOrAddress, options, api, isMockSign);
       }
     },
-    [api, appId, getLedger, signedOptions, tip]
+    [api, getLedger, signedOptions, tip]
   );
 
   const _onSign = useCallback(
@@ -360,7 +360,7 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
       if (senderInfo.signAddress) {
         const [tx, [, pairOrAddress, options, isMockSign]] = await Promise.all([
           wrapTx(api, currentItem, senderInfo),
-          extractParams(api, senderInfo.signAddress, { ...signedOptions, tip, withSignedTransaction: true } as Partial<SignerOptions>, getLedger, setQrState)
+          extractParams(api, senderInfo.signAddress, { ...signedOptions, tip, withSignedTransaction: true }, getLedger, setQrState)
         ]);
 
         setSignedTx(await signAsync(queueSetTxStatus, currentItem, tx, pairOrAddress, options, api, isMockSign));
@@ -451,7 +451,6 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
                   accountId={senderInfo.signAddress}
                   currentItem={currentItem}
                   onError={toggleRenderError}
-                  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
                   signerOptions={signedOptions}
                 />
                 <Address
@@ -467,7 +466,6 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
                     <Tip onChange={setTip} />
                   </>
                 )}
-                <AppId onChange={setAppId} />
                 {!isSubmit && (
                   <SignFields
                     address={senderInfo.signAddress}

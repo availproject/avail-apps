@@ -1,20 +1,20 @@
 {
-  "bugs": "https://github.com/availproject/avail-apps/issues",
+  "bugs": "https://github.com/polkadot-js/apps/issues",
   "engines": {
     "node": ">=18"
   },
-  "homepage": "https://github.com/availproject/avail-apps/tree/master/packages/page-ambassador#readme",
+  "homepage": "https://github.com/polkadot-js/apps/tree/master/packages/page-ambassador#readme",
   "license": "Apache-2.0",
   "name": "@polkadot/app-ambassador",
   "private": true,
   "repository": {
     "directory": "packages/page-ambassador",
     "type": "git",
-    "url": "https://github.com/availproject/avail-apps.git"
+    "url": "https://github.com/polkadot-js/apps.git"
   },
   "sideEffects": false,
   "type": "module",
-  "version": "0.152.2-2-x",
+  "version": "0.171.3-3-x",
   "peerDependencies": {
     "react": "*",
     "react-dom": "*",

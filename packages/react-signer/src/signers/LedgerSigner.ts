@@ -10,7 +10,7 @@ import type { Signer, SignerResult } from '@polkadot/api/types';
 import type { Ledger, LedgerGeneric } from '@polkadot/hw-ledger';
 import type { Registry, SignerPayloadJSON } from '@polkadot/types/types';
 
-// import { settings } from '@polkadot/ui-settings';
+import { settings } from '@polkadot/ui-settings';
 import { objectSpread, u8aToHex } from '@polkadot/util';
 import { merkleizeMetadata } from '@polkadot-api/merkleize-metadata';
 
@@ -52,7 +52,7 @@ export class LedgerSigner implements Signer {
   }
 
   public async signPayload (payload: SignerPayloadJSON): Promise<SignerResult> {
-    const currApp = 'chainSpecific' as string; // settings.get().ledgerApp;
+    const currApp = settings.get().ledgerApp;
 
     if (currApp === 'migration' || currApp === 'generic') {
       const { address } = await (this.#getLedger() as LedgerGeneric).getAddress(

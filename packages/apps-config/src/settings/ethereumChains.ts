@@ -9,9 +9,11 @@ export const ethereumChains = [
   'altbeacon-dev',
   'armonia-eva',
   'armonia-wall-e',
-  'Crab2',
   'Darwinia Koi',
   'Darwinia2',
+  'datahaven-stagenet',
+  'datahaven-testnet',
+  'datahaven-mainnet',
   'dracones',
   'dracones-dwarf',
   'ferrum-parachain',
@@ -34,5 +36,6 @@ export const ethereumChains = [
   'subspace-evm-domain',
   'thebifrost-dev',
   'thebifrost-mainnet',
-  'thebifrost-testnet'
+  'thebifrost-testnet',
+  'tscs-mainnet'
 ];

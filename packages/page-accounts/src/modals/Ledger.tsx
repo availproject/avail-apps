@@ -13,9 +13,10 @@ import React, { useCallback, useRef, useState } from 'react';
 import { Button, Dropdown, Input, MarkError, Modal } from '@polkadot/react-components';
 import { useApi, useLedger } from '@polkadot/react-hooks';
 import { keyring } from '@polkadot/ui-keyring';
-// import { settings } from '@polkadot/ui-settings';
+import { settings } from '@polkadot/ui-settings';
 import { arrayRange } from '@polkadot/util';
 
+import Banner from '../Accounts/Banner.js';
 import { useTranslation } from '../translate.js';
 
 interface Option {
@@ -33,7 +34,7 @@ export const AVAIL_INDEXES = arrayRange(20);
 // query the ledger for the address, adding it to the keyring
 async function queryLedger (api: ApiPromise, getLedger: () => LedgerGeneric | Ledger, name: string, accountOffset: number, addressOffset: number, ss58Prefix: number): Promise<void> {
   let address: string;
-  const currApp = 'chainSpecific' as string; // settings.get().ledgerApp;
+  const currApp = settings.get().ledgerApp;
 
   if (currApp === 'migration' || currApp === 'generic') {
     const addr = await (getLedger() as LedgerGeneric).getAddress(ss58Prefix, false, accountOffset, addressOffset);
@@ -135,9 +136,9 @@ function LedgerModal ({ className, onClose }: Props): React.ReactElement<Props> 
           )}
         </Modal.Columns>
       </Modal.Content>
-      {/* <Banner type={'warning'}>
+      <Banner type={'warning'}>
         <p>{`You are using the Ledger ${settings.ledgerApp.toUpperCase()} App. If you would like to switch it, please go the "manage ledger app" in the settings.`}</p>
-      </Banner> */}
+      </Banner>
       <Modal.Actions>
         <Button
           icon='plus'

@@ -3,7 +3,6 @@
 
 import type { Inspect } from '@polkadot/types/types';
 
-import { decodeU8IntAppId } from 'avail-js-sdk/helpers';
 import React, { useMemo } from 'react';
 
 import { useApi } from '@polkadot/react-hooks';
@@ -30,11 +29,7 @@ function formatInspect ({ inner = [], name = '', outer = [] }: Inspect, result: 
     const value = new Array<string>(outer.length);
 
     for (let i = 0; i < outer.length; i++) {
-      if (name !== 'appId') {
-        value[i] = u8aToHex(outer[i], undefined, false);
-      } else {
-        value[i] = decodeU8IntAppId(outer[i]);
-      }
+      value[i] = u8aToHex(outer[i], undefined, false);
     }
 
     result.push({ name, value: value.join(' ') });

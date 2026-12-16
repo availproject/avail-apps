@@ -11,6 +11,10 @@ RUN apt-get install --no-install-recommends -y nodejs && \
   rm -rf /var/lib/apt/lists/*
 RUN npm install yarn -g
 
+ARG MAINNET_URL
+ARG TURING_URL
+ARG INFINITY_TURING_URL
+
 WORKDIR /apps
 COPY . .
 

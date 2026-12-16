@@ -65,11 +65,13 @@ function groupByValidator (allRewards: Record<string, DeriveStakerReward[]>): Pa
                   });
                 }
 
-                entry.available = entry.available.add(value);
+                if (!reward.isClaimed) {
+                  entry.available = entry.available.add(value);
+                }
                 entry.total = entry.total.add(total);
               } else {
                 grouped.push({
-                  available: value,
+                  available: reward.isClaimed ? new BN(0) : value,
                   eras: [{
                     era: reward.era,
                     isClaimed: reward.isClaimed,
@@ -91,7 +93,7 @@ function extractStashes (allRewards: Record<string, DeriveStakerReward[]>): Payo
   return Object
     .entries(allRewards)
     .map(([stashId, rewards]): PayoutStash => ({
-      available: rewards.reduce((result, { validators }) =>
+      available: rewards.filter(({ isClaimed }) => !isClaimed).reduce((result, { validators }) =>
         Object.values(validators).reduce((result, { value }) =>
           result.iadd(value), result), new BN(0)
       ),
@@ -246,7 +248,7 @@ function Payouts ({ className = '', historyDepth, isInElection, ownPools, ownVal
         <PayButton
           isAll
           isDisabled={isInElection}
-          payout={validators}
+          payout={validators?.filter(({ eras }) => eras.some(({ isClaimed }) => !isClaimed))}
         />
       </Button.Group>
       <ElectionBanner isInElection={isInElection} />

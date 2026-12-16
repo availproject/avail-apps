@@ -57,7 +57,7 @@ function BlockHeader ({ headers }: Props): React.ReactElement<Props> | null {
               className='all --digits blockTime'
               key={Date.now()}
             >
-              {getDisplayValue((Date.now() - value.timestamp.toNumber()) / 1000)}
+              {getDisplayValue(Math.max(0, Date.now() - value.timestamp.toNumber()) / 1000)}
             </td>
           </StyledTr>
         );

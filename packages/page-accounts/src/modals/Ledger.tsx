@@ -34,15 +34,15 @@ export const AVAIL_INDEXES = arrayRange(20);
 // query the ledger for the address, adding it to the keyring
 async function queryLedger (api: ApiPromise, getLedger: () => LedgerGeneric | Ledger, name: string, accountOffset: number, addressOffset: number, ss58Prefix: number): Promise<void> {
   let address: string;
-  const currApp = settings.get().ledgerApp;
+  const ledger = getLedger();
 
-  if (currApp === 'migration' || currApp === 'generic') {
-    const addr = await (getLedger() as LedgerGeneric).getAddress(ss58Prefix, false, accountOffset, addressOffset);
+  if ('signWithMetadata' in ledger) {
+    const addr = await ledger.getAddress(ss58Prefix, false, accountOffset, addressOffset);
 
     address = addr.address;
   } else {
     // This will always be the `chainSpecific` setting if the above condition is not met
-    const addr = await (getLedger() as Ledger).getAddress(false, accountOffset, addressOffset);
+    const addr = await ledger.getAddress(false, accountOffset, addressOffset);
 
     address = addr.address;
   }
@@ -58,7 +58,7 @@ async function queryLedger (api: ApiPromise, getLedger: () => LedgerGeneric | Le
 function LedgerModal ({ className, onClose }: Props): React.ReactElement<Props> {
   const { t } = useTranslation();
   const { api } = useApi();
-  const { getLedger } = useLedger();
+  const { getLedger, isAvailLedger } = useLedger();
   const [accIndex, setAccIndex] = useState(0);
   const [addIndex, setAddIndex] = useState(0);
   const [error, setError] = useState<Error | null>(null);
@@ -136,9 +136,11 @@ function LedgerModal ({ className, onClose }: Props): React.ReactElement<Props> 
           )}
         </Modal.Columns>
       </Modal.Content>
-      <Banner type={'warning'}>
-        <p>{`You are using the Ledger ${settings.ledgerApp.toUpperCase()} App. If you would like to switch it, please go the "manage ledger app" in the settings.`}</p>
-      </Banner>
+      {!isAvailLedger && (
+        <Banner type={'warning'}>
+          <p>{`You are using the Ledger ${settings.ledgerApp.toUpperCase()} App. If you would like to switch it, please go the "manage ledger app" in the settings.`}</p>
+        </Banner>
+      )}
       <Modal.Actions>
         <Button
           icon='plus'

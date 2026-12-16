@@ -10,7 +10,9 @@ import type { TransportType } from '@polkadot/hw-ledger-transports/types';
 
 import { useCallback, useMemo } from 'react';
 
+import { AVAIL_NETWORK_GENESIS, TURING_NETWORK_TESTNET_GENESIS } from '@polkadot/apps-config';
 import { Ledger, LedgerGeneric } from '@polkadot/hw-ledger';
+import { ledgerApps } from '@polkadot/hw-ledger/defaults';
 import { knownGenesis, knownLedger } from '@polkadot/networks/defaults';
 import { settings } from '@polkadot/ui-settings';
 import { assert } from '@polkadot/util';
@@ -20,6 +22,7 @@ import { useApi } from './useApi.js';
 
 interface StateBase {
   hasLedgerChain: boolean;
+  isAvailLedger: boolean;
   hasWebUsb: boolean;
   isLedgerCapable: boolean;
   isLedgerEnabled: boolean;
@@ -31,12 +34,21 @@ interface State extends StateBase {
 
 const EMPTY_STATE: StateBase = {
   hasLedgerChain: false,
+  isAvailLedger: false,
   hasWebUsb: false,
   isLedgerCapable: false,
   isLedgerEnabled: false
 };
 
 const hasWebUsb = !!(window as unknown as { USB?: unknown }).USB;
+const availHashes = new Set<string>([
+  AVAIL_NETWORK_GENESIS,
+  TURING_NETWORK_TESTNET_GENESIS,
+  '0x9d5ea6a5d7631e13028b684a1a0078e3970caa78bd677eaecaf2160304f174fb'
+]);
+
+ledgerApps.avail = 'Avail';
+
 const ledgerChains = Object
   .keys(knownGenesis)
   .filter((n) => knownLedger[n]);
@@ -44,14 +56,16 @@ const ledgerHashes = ledgerChains.reduce<string[]>((all, n) => [...all, ...known
 let ledger: LedgerGeneric | Ledger | null = null;
 let ledgerType: TransportType | null = null;
 let ledgerApp: string | null;
+let ledgerGenesis: string | null;
 
 function retrieveLedger (api: ApiPromise): LedgerGeneric | Ledger {
   const currType = settings.get().ledgerConn as TransportType;
-  const currApp = settings.get().ledgerApp;
+  const genesisHex = api.genesisHash.toHex();
+  const isAvail = availHashes.has(genesisHex);
+  const currApp = isAvail ? 'chainSpecific' : settings.get().ledgerApp;
 
-  if (!ledger || ledgerType !== currType || currApp !== ledgerApp) {
-    const genesisHex = api.genesisHash.toHex();
-    const network = ledgerChains.find((network) => knownGenesis[network].includes(genesisHex));
+  if (!ledger || ledgerType !== currType || currApp !== ledgerApp || ledgerGenesis !== genesisHex) {
+    const network = isAvail ? 'avail' : ledgerChains.find((network) => knownGenesis[network].includes(genesisHex));
 
     assert(network, `Unable to find a known Ledger config for genesisHash ${genesisHex}`);
 
@@ -70,17 +84,21 @@ function retrieveLedger (api: ApiPromise): LedgerGeneric | Ledger {
 
     ledgerType = currType;
     ledgerApp = currApp;
+    ledgerGenesis = genesisHex;
   }
 
   return ledger;
 }
 
 function getState (api: ApiPromise): StateBase {
-  const hasLedgerChain = ledgerHashes.includes(api.genesisHash.toHex());
+  const genesis = api.genesisHash.toHex();
+  const isAvailLedger = availHashes.has(genesis);
+  const hasLedgerChain = isAvailLedger || ledgerHashes.includes(genesis);
   const isLedgerCapable = hasWebUsb && hasLedgerChain;
 
   return {
     hasLedgerChain,
+    isAvailLedger,
     hasWebUsb,
     isLedgerCapable,
     isLedgerEnabled: isLedgerCapable && settings.ledgerConn !== 'none'

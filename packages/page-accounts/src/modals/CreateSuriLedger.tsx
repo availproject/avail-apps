@@ -15,7 +15,10 @@ interface Props {
   seedType: string;
 }
 
-const ledgerNets = selectableNetworks.filter(({ hasLedgerSupport }) => hasLedgerSupport);
+const ledgerNets = [
+  ...selectableNetworks.filter(({ hasLedgerSupport, network }) => hasLedgerSupport && network !== 'avail'),
+  { displayName: 'Avail', network: 'avail', slip44: 709 }
+];
 
 function CreateSuriLedger ({ className, onChange, seedType }: Props): React.ReactElement<Props> {
   const { t } = useTranslation();

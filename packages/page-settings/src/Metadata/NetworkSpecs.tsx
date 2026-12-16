@@ -7,11 +7,12 @@ import type { ChainInfo, ChainType } from '../types.js';
 
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 
-import { ChainImg, Input, QrNetworkSpecs, Spinner, styled, Table } from '@polkadot/react-components';
+import { Button, ChainImg, Input, QrNetworkSpecs, Spinner, styled, Table } from '@polkadot/react-components';
 import { useApi, useCall, useDebounce } from '@polkadot/react-hooks';
 import { formatNumber } from '@polkadot/util';
 
 import { useTranslation } from '../translate.js';
+import { resetExtensionProperties } from '../useExtensions.js';
 import ChainColorIndicator from './ChainColorIndicator.js';
 
 interface Props {
@@ -228,6 +229,25 @@ function NetworkSpecs ({ chainInfo, className }: Props): React.ReactElement<Prop
           />
         </td>
       </tr>
+      {chainInfo?.userExtensions?.CheckAppId && (
+        <tr>
+          <td>
+            <Input
+              className='full'
+              isDisabled
+              label={t('Extensions')}
+              value='CheckAppId'
+            />
+            <Button.Group>
+              <Button
+                icon='redo'
+                label={`${t('Reset')} CheckAppId`}
+                onClick={() => resetExtensionProperties(chainInfo.genesisHash)}
+              />
+            </Button.Group>
+          </td>
+        </tr>
+      )}
     </StyledTable>
   );
 }

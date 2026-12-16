@@ -18,6 +18,8 @@ export const Subscan: ExternalDef = {
     AssetHub: 'assethub-polkadot',
     Astar: 'astar',
     Autonomys: 'autonomys',
+    'Avail DA Mainnet': 'avail',
+    'Avail Infinity Turing': 'avail-turing',
     'Bajun Kusama': 'bajun',
     Basilisk: 'basilisk',
     Bifrost: 'bifrost-kusama',

@@ -135,6 +135,9 @@ function createWebpack (context, mode = 'production') {
       new webpack.DefinePlugin({
         'process.env': {
           NODE_ENV: JSON.stringify(mode),
+          MAINNET_URL: JSON.stringify(process.env.MAINNET_URL),
+          TURING_URL: JSON.stringify(process.env.TURING_URL),
+          INFINITY_TURING_URL: JSON.stringify(process.env.INFINITY_TURING_URL),
           WS_URL: JSON.stringify(process.env.WS_URL)
         }
       }),

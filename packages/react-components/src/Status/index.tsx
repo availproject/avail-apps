@@ -7,6 +7,7 @@ import type { QueueStatus, QueueTx, QueueTxStatus } from './types.js';
 import React, { useEffect, useState } from 'react';
 
 import { useQueue } from '@polkadot/react-hooks';
+import { isBn } from '@polkadot/util';
 
 import AddressMini from '../AddressMini.js';
 import Icon from '../Icon.js';
@@ -98,7 +99,7 @@ function renderStatus ({ account, action, id, message, removeItem, status }: Que
   );
 }
 
-function renderItem ({ error, extrinsic, id, removeItem, rpc, status }: QueueTx): React.ReactNode {
+function renderItem ({ error, extrinsic, id, removeItem, result, rpc, status }: QueueTx): React.ReactNode {
   let { method, section } = rpc;
 
   if (extrinsic) {
@@ -110,6 +111,7 @@ function renderItem ({ error, extrinsic, id, removeItem, rpc, status }: QueueTx)
     }
   }
 
+  const blockNumber: unknown = result?.blockNumber;
   const icon = signerIconName(status) as 'ban' | 'spinner';
 
   return (
@@ -137,6 +139,11 @@ function renderItem ({ error, extrinsic, id, removeItem, rpc, status }: QueueTx)
             </div>
             <div className='status'>
               {error ? (error.message || error.toString()) : status}
+              {isBn(blockNumber) && (
+                <a href={`#/explorer/query/${blockNumber.toString()}`}>
+                  {' #'}{blockNumber.toString()}
+                </a>
+              )}
             </div>
           </div>
         </div>

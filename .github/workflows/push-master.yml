@@ -7,7 +7,7 @@ on:
 jobs:
   # publish to gh-pages (& IPFS when a release is detected)
   www:
-    if: "! startsWith(github.event.head_commit.message, '[CI Skip]')"
+    if: "github.repository == 'polkadot-js/apps' && ! startsWith(github.event.head_commit.message, '[CI Skip]')"
     strategy:
       matrix:
         step: ['build:release:www']
@@ -39,7 +39,7 @@ jobs:
 
   # only run on "CI skip", i.e. when the actual version has been bumped to release/stable
   docker:
-    if: "startsWith(github.event.head_commit.message, '[CI Skip] release/stable')"
+    if: "github.repository == 'polkadot-js/apps' && startsWith(github.event.head_commit.message, '[CI Skip] release/stable')"
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
@@ -56,7 +56,7 @@ jobs:
 
   # only run on "CI skip", i.e. when the actual version has been bumped to release/stable
   electron:
-    if: "startsWith(github.event.head_commit.message, '[CI Skip] release/stable')"
+    if: "github.repository == 'polkadot-js/apps' && startsWith(github.event.head_commit.message, '[CI Skip] release/stable')"
     strategy:
       matrix:
         # Removed `macos-latest` since notarization errors.

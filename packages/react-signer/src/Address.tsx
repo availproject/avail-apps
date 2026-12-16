@@ -149,8 +149,7 @@ async function queryForMultisig (api: ApiPromise, requestAddress: string | null,
   if (isFunction(api.query[multiModule]?.multisigs)) {
     const address = isProxyActive ? proxyAddress : requestAddress;
     const { threshold, who } = extractExternal(address);
-    const isProxyPalletAvailable = isFunction(api.tx.proxy?.proxy);
-    const hash = (address && isProxyPalletAvailable ? api.tx.proxy.proxy(requestAddress || '', null, tx) : tx).method.hash;
+    const hash = (isProxyActive && requestAddress ? api.tx.proxy.proxy(requestAddress, null, tx) : tx).method.hash;
 
     const optMulti = await api.query[multiModule].multisigs<Option<Multisig>>(address, hash);
     const multi = optMulti.unwrapOr(null);
@@ -180,7 +179,7 @@ async function queryForProxy (api: ApiPromise, allAccounts: string[], address: s
     const proxies = api.tx.proxy.addProxy.meta.args.length === 3
       ? (_proxies as PalletProxyProxyDefinition[]).map(({ delay, delegate, proxyType }): [string, BN, KitchensinkRuntimeProxyType] => [delegate.toString(), delay, proxyType])
       : (_proxies as [AccountId, KitchensinkRuntimeProxyType][]).map(([delegate, proxyType]): [string, BN, KitchensinkRuntimeProxyType] => [delegate.toString(), BN_ZERO, proxyType]);
-    const proxiesFilter = filterProxies(allAccounts, tx, proxies);
+    const proxiesFilter = filterProxies(allAccounts, tx, proxies, api.runtimeVersion.specName.eq('avail'));
 
     if (proxiesFilter.length) {
       return { address, isProxied, proxies, proxiesFilter };

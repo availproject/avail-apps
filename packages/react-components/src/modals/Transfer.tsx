@@ -9,7 +9,7 @@ import type { BN } from '@polkadot/util';
 import React, { useEffect, useState } from 'react';
 
 import { checkAddress } from '@polkadot/phishing';
-import { useApi, useCall } from '@polkadot/react-hooks';
+import { useApi, useCall, useLedger } from '@polkadot/react-hooks';
 import { Available } from '@polkadot/react-query';
 import { settings } from '@polkadot/ui-settings';
 import { BN_HUNDRED, BN_ZERO, isFunction, nextTick } from '@polkadot/util';
@@ -52,6 +52,7 @@ async function checkPhishing (_senderId: string | null, recipientId: string | nu
 function Transfer ({ className = '', onClose, recipientId: propRecipientId, senderId: propSenderId }: Props): React.ReactElement<Props> {
   const { t } = useTranslation();
   const { api } = useApi();
+  const { isAvailLedger } = useLedger();
   const [amount, setAmount] = useState<BN | undefined>(BN_ZERO);
   const [hasAvailable] = useState(true);
   const [isProtected, setIsProtected] = useState(true);
@@ -198,7 +199,7 @@ function Transfer ({ className = '', onClose, recipientId: propRecipientId, send
                 value={isAll}
               />
             )}
-            {senderIdMeta && senderIdMeta.isHardware && (
+            {!isAvailLedger && senderIdMeta?.isHardware && (
               <MarkWarning content={t(`You are using the Ledger ${settings.ledgerApp.toUpperCase()} App. If you would like to switch it, please go the "manage ledger app" in the settings.`)} />
             )}
             {!isProtected && !noReference && (

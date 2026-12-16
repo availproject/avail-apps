@@ -5,26 +5,17 @@ import type { BareProps as Props } from '@polkadot/react-components/types';
 
 import React from 'react';
 
-import { packageInfo } from '@polkadot/apps-config';
 import { styled } from '@polkadot/react-components';
 import { useApi } from '@polkadot/react-hooks';
-import { NodeName, NodeVersion } from '@polkadot/react-query';
-
-const appsVersion = `apps v${packageInfo.version.replace('-x', '')}`;
 
 function NodeInfo ({ className = '' }: Props): React.ReactElement<Props> {
-  const { api, isApiReady } = useApi();
+  const { api } = useApi();
 
   return (
     <StyledDiv className={`${className} media--1400 highlight--color-contrast ui--NodeInfo`}>
-      {isApiReady && (
-        <div className='node'>
-          <NodeName />&nbsp;
-          <NodeVersion label='v' />
-        </div>
-      )}
-      <div>{api.libraryInfo.replace('@polkadot/', '')}</div>
-      <div>{appsVersion}</div>
+      <a href='https://github.com/availproject/avail' rel='noreferrer' target='_blank'>availproject/avail</a>
+      <a href='https://github.com/availproject/avail-apps' rel='noreferrer' target='_blank'>availproject/avail-apps</a>
+      <div>{api.libraryInfo.replace('@polkadot/api', 'Polkadot.js API')}</div>
     </StyledDiv>
   );
 }
@@ -36,11 +27,13 @@ const StyledDiv = styled.div`
   padding: 0 0 0 1rem;
   text-align: right;
 
-  > div {
-    margin-bottom: -0.125em;
+  #root & a {
+    color: inherit;
+    display: block;
 
-    > div {
-      display: inline-block;
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
     }
   }
 `;

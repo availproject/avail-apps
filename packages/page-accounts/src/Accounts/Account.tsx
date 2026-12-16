@@ -22,7 +22,6 @@ import useAccountLocks from '@polkadot/app-referenda/useAccountLocks';
 import { AddressInfo, AddressSmall, Badge, Button, ChainLock, Columar, CryptoType, Forget, LinkExternal, Menu, Popup, styled, Table, Tags, TransferModal } from '@polkadot/react-components';
 import { useAccountInfo, useApi, useBalancesAll, useBestNumberRelay, useCall, useLedger, useQueue, useStakingAsyncApis, useStakingInfo, useToggle, useVesting } from '@polkadot/react-hooks';
 import { keyring } from '@polkadot/ui-keyring';
-import { settings } from '@polkadot/ui-settings';
 import { BN, BN_ZERO, formatBalance, formatNumber, isFunction } from '@polkadot/util';
 
 import Backup from '../modals/Backup.js';
@@ -144,14 +143,13 @@ function createClearReferendaTx (api: ApiPromise, address: string, ids: [BN, BN]
 }
 
 async function showLedgerAddress (getLedger: () => LedgerGeneric | Ledger, meta: KeyringJson$Meta, ss58Prefix: number): Promise<void> {
-  const currApp = settings.get().ledgerApp;
   const ledger = getLedger();
 
-  if (currApp === 'migration' || currApp === 'generic') {
-    await (ledger as LedgerGeneric).getAddress(ss58Prefix, true, meta.accountOffset || 0, meta.addressOffset || 0);
+  if ('signWithMetadata' in ledger) {
+    await ledger.getAddress(ss58Prefix, true, meta.accountOffset || 0, meta.addressOffset || 0);
   } else {
     // This will always be the `chainSpecific` setting if the above condition is not met
-    await (ledger as Ledger).getAddress(true, meta.accountOffset || 0, meta.addressOffset || 0);
+    await ledger.getAddress(true, meta.accountOffset || 0, meta.addressOffset || 0);
   }
 }
 

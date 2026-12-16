@@ -26,7 +26,7 @@ function General ({ className = '' }: Props): React.ReactElement<Props> {
   const { t } = useTranslation();
   const { chainSS58, isApiReady, isElectron } = useApi();
   const { isIpfs } = useIpfs();
-  const { hasLedgerChain, hasWebUsb } = useLedger();
+  const { hasLedgerChain, hasWebUsb, isAvailLedger } = useLedger();
   // tri-state: null = nothing changed, false = no reload, true = reload required
   const [changed, setChanged] = useState<boolean | null>(null);
   const [state, setSettings] = useState((): SettingsStruct => {
@@ -187,8 +187,8 @@ function General ({ className = '' }: Props): React.ReactElement<Props> {
           </div>
           <div className='ui--row'>
             <Dropdown
-              defaultValue={state.ledgerApp}
-              isDisabled={!hasLedgerChain}
+              defaultValue={isAvailLedger ? 'chainSpecific' : state.ledgerApp}
+              isDisabled={isAvailLedger}
               label={t('manage ledger app')}
               onChange={_handleChange('ledgerApp')}
               options={_ledgerAppOptions}

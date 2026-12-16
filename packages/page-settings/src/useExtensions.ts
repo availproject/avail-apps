@@ -25,6 +25,7 @@ interface Extensions {
 }
 
 interface ExtensionProperties {
+  appIdSpec?: number;
   extensionVersion: string;
   tokenDecimals: number;
   tokenSymbol: string;
@@ -42,12 +43,18 @@ function triggerAll (): void {
   [...triggers.values()].forEach((trigger) => trigger(Date.now()));
 }
 
+export function resetExtensionProperties (genesisHash: MetadataDef['genesisHash']): void {
+  store.remove(`properties:${genesisHash}`);
+  triggerAll();
+}
+
 // save the properties for a specific extension
-function saveProperties (api: ApiPromise, { name, version }: InjectedExtension): void {
+function saveProperties (api: ApiPromise, { name, version }: InjectedExtension, appIdSpec?: number): void {
   const storeKey = `properties:${api.genesisHash.toHex()}`;
   const allProperties = store.get(storeKey, {}) as SavedProperties;
 
   allProperties[name] = {
+    appIdSpec,
     extensionVersion: version,
     ss58Format: api.registry.chainSS58,
     tokenDecimals: api.registry.chainDecimals[0],
@@ -60,6 +67,10 @@ function saveProperties (api: ApiPromise, { name, version }: InjectedExtension):
 // determines if the extension has current properties
 function hasCurrentProperties (api: ApiPromise, { extension }: ExtensionKnown): boolean {
   const allProperties = store.get(`properties:${api.genesisHash.toHex()}`, {}) as SavedProperties;
+
+  if (api.registry.signedExtensions.includes('CheckAppId') && allProperties[extension.name]?.appIdSpec !== api.runtimeVersion.specVersion.toNumber()) {
+    return false;
+  }
 
   // when we don't have properties yet, assume nothing has changed and store
   if (!allProperties[extension.name]) {
@@ -113,7 +124,7 @@ async function getExtensionInfo (api: ApiPromise, extension: InjectedExtension):
           isOk = await metadata.provide(def);
 
           if (isOk) {
-            saveProperties(api, extension);
+            saveProperties(api, extension, def.userExtensions?.CheckAppId ? def.specVersion : undefined);
             triggerAll();
           }
         } catch {

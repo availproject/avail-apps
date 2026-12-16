@@ -6,6 +6,7 @@ on:
 
 jobs:
   lock:
+    if: github.repository == 'polkadot-js/apps'
     runs-on: ubuntu-latest
     steps:
       - uses: dessant/lock-threads@c1b35aecc5cdb1a34539d14196df55838bb2f836

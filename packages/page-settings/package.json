@@ -1,24 +1,24 @@
 {
-  "bugs": "https://github.com/availproject/avail-apps/issues",
+  "bugs": "https://github.com/polkadot-js/apps/issues",
   "engines": {
     "node": ">=18"
   },
-  "homepage": "https://github.com/availproject/avail-apps/tree/master/packages/page-settings#readme",
+  "homepage": "https://github.com/polkadot-js/apps/tree/master/packages/page-settings#readme",
   "license": "Apache-2.0",
   "name": "@polkadot/app-settings",
   "private": true,
   "repository": {
     "directory": "packages/page-settings",
     "type": "git",
-    "url": "https://github.com/availproject/avail-apps.git"
+    "url": "https://github.com/polkadot-js/apps.git"
   },
   "sideEffects": false,
   "type": "module",
-  "version": "0.152.2-2-x",
+  "version": "0.171.3-3-x",
   "dependencies": {
-    "@polkadot/apps-config": "^0.152.2-2-x",
-    "@polkadot/react-components": "^0.152.2-2-x",
-    "@polkadot/react-query": "^0.152.2-2-x",
+    "@polkadot/apps-config": "^0.171.3-3-x",
+    "@polkadot/react-components": "^0.171.3-3-x",
+    "@polkadot/react-query": "^0.171.3-3-x",
     "query-string": "^8.1.0"
   },
   "peerDependencies": {

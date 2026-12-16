@@ -11,13 +11,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { Button, FilterInput, SortDropdown, styled, SummaryBox, Table } from '@polkadot/react-components';
 import { getAccountCryptoType } from '@polkadot/react-components/util';
-import { useAccounts, useApi, useDelegations, useFavorites, useLedger, useNextTick, useProxies, useToggle } from '@polkadot/react-hooks';
+import { useAccounts, useApi, useDelegations, useFavorites, useIpfs, useLedger, useNextTick, useProxies, useToggle } from '@polkadot/react-hooks';
 import { keyring } from '@polkadot/ui-keyring';
-// import { settings } from '@polkadot/ui-settings';
+import { settings } from '@polkadot/ui-settings';
 import { BN_ZERO, isFunction } from '@polkadot/util';
 
 import CreateModal from '../modals/Create.js';
+import ExportAll from '../modals/ExportAll.js';
 import ImportModal from '../modals/Import.js';
+import ImportAll from '../modals/ImportAll.js';
 import Ledger from '../modals/Ledger.js';
 import Local from '../modals/LocalAdd.js';
 import Multisig from '../modals/MultisigCreate.js';
@@ -26,6 +28,7 @@ import Qr from '../modals/Qr.js';
 import { useTranslation } from '../translate.js';
 import { SORT_CATEGORY, sortAccounts } from '../util.js';
 import Account from './Account.js';
+import BannerAssetHubMigration from './BannerAssetHubMigration.js';
 import BannerClaims from './BannerClaims.js';
 import BannerExtension from './BannerExtension.js';
 import Summary from './Summary.js';
@@ -93,9 +96,9 @@ function groupAccounts (accounts: SortedAccount[]): Record<GroupName, string[]> 
 
 function Overview ({ className = '', onStatusChange }: Props): React.ReactElement<Props> {
   const { t } = useTranslation();
-  const { api, fork } = useApi();
+  const { api, fork, isElectron } = useApi();
   const { allAccounts, hasAccounts } = useAccounts();
-  // const { isIpfs } = useIpfs();
+  const { isIpfs } = useIpfs();
   const { isLedgerEnabled } = useLedger();
   const [isCreateOpen, toggleCreate] = useToggle();
   const [isImportOpen, toggleImport] = useToggle();
@@ -104,6 +107,8 @@ function Overview ({ className = '', onStatusChange }: Props): React.ReactElemen
   const [isProxyOpen, toggleProxy] = useToggle();
   const [isLocalOpen, toggleLocal] = useToggle();
   const [isQrOpen, toggleQr] = useToggle();
+  const [isExportAll, toggleExportAll] = useToggle();
+  const [isImportAll, toggleImportAll] = useToggle();
   const [favorites, toggleFavorite] = useFavorites(STORE_FAVS);
   const [balances, setBalances] = useState<Balances>({ accounts: {} });
   const [filterOn, setFilter] = useState<string>('');
@@ -148,10 +153,10 @@ function Overview ({ className = '', onStatusChange }: Props): React.ReactElemen
     []
   );
 
-  // const canStoreAccounts = useMemo(
-  //   () => isElectron || (!isIpfs && settings.get().storage === 'on'),
-  //   [isElectron, isIpfs]
-  // );
+  const canStoreAccounts = useMemo(
+    () => isElectron || (!isIpfs && settings.get().storage === 'on'),
+    [isElectron, isIpfs]
+  );
 
   // We use favorites only to check if it includes some element,
   // so Object is better than array for that because hashmap access is O(1).
@@ -300,12 +305,6 @@ function Overview ({ className = '', onStatusChange }: Props): React.ReactElemen
           onStatusChange={onStatusChange}
         />
       )}
-      {isLocalOpen && (
-        <Local
-          onClose={toggleLocal}
-          onStatusChange={onStatusChange}
-        />
-      )}
       {isMultisigOpen && (
         <Multisig
           onClose={toggleMultisig}
@@ -324,6 +323,20 @@ function Overview ({ className = '', onStatusChange }: Props): React.ReactElemen
           onStatusChange={onStatusChange}
         />
       )}
+      {isExportAll && (
+        <ExportAll
+          accountsByGroup={grouped}
+          onClose={toggleExportAll}
+          onStatusChange={onStatusChange}
+        />
+      )}
+      {isImportAll && (
+        <ImportAll
+          onClose={toggleImportAll}
+          onStatusChange={onStatusChange}
+        />
+      )}
+      <BannerAssetHubMigration />
       <BannerExtension />
       <BannerClaims />
       <Summary balance={balances.summary} />
@@ -352,15 +365,29 @@ function Overview ({ className = '', onStatusChange }: Props): React.ReactElemen
           />
         </section>
         <Button.Group>
+          {canStoreAccounts && (
+            <>
+              <Button
+                icon='plus'
+                label={t('Account')}
+                onClick={toggleCreate}
+              />
+              <Button
+                icon='sync'
+                label={t('From JSON')}
+                onClick={toggleImport}
+              />
+            </>
+          )}
           <Button
-            icon='plus'
-            label={t('Account')}
-            onClick={toggleCreate}
+            icon='file-import'
+            label={t('Import')}
+            onClick={toggleImportAll}
           />
           <Button
-            icon='sync'
-            label={t('From JSON')}
-            onClick={toggleImport}
+            icon='file-export'
+            label={t('Export')}
+            onClick={toggleExportAll}
           />
           <Button
             icon='qrcode'
@@ -391,13 +418,6 @@ function Overview ({ className = '', onStatusChange }: Props): React.ReactElemen
                 />
               )}
             </>
-          )}
-          {fork && (
-            <Button
-              icon='plus'
-              label={t('Local')}
-              onClick={toggleLocal}
-            />
           )}
           {fork && (
             <Button

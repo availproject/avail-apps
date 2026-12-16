@@ -3,13 +3,15 @@
 
 import type { DeriveBalancesAll } from '@polkadot/api-derive/types';
 import type { AccountInfoWithProviders, AccountInfoWithRefCount } from '@polkadot/types/interfaces';
+import type { KeyringJson$Meta } from '@polkadot/ui-keyring/types';
 import type { BN } from '@polkadot/util';
 
 import React, { useEffect, useState } from 'react';
 
 import { checkAddress } from '@polkadot/phishing';
-import { useApi, useCall } from '@polkadot/react-hooks';
+import { useApi, useCall, useLedger } from '@polkadot/react-hooks';
 import { Available } from '@polkadot/react-query';
+import { settings } from '@polkadot/ui-settings';
 import { BN_HUNDRED, BN_ZERO, isFunction, nextTick } from '@polkadot/util';
 
 import InputAddress from '../InputAddress/index.js';
@@ -21,6 +23,7 @@ import { styled } from '../styled.js';
 import Toggle from '../Toggle.js';
 import { useTranslation } from '../translate.js';
 import TxButton from '../TxButton.js';
+import { getAddressMeta } from '../util/getAddressMeta.js';
 
 interface Props {
   className?: string;
@@ -49,10 +52,12 @@ async function checkPhishing (_senderId: string | null, recipientId: string | nu
 function Transfer ({ className = '', onClose, recipientId: propRecipientId, senderId: propSenderId }: Props): React.ReactElement<Props> {
   const { t } = useTranslation();
   const { api } = useApi();
+  const { isAvailLedger } = useLedger();
   const [amount, setAmount] = useState<BN | undefined>(BN_ZERO);
   const [hasAvailable] = useState(true);
   const [isProtected, setIsProtected] = useState(true);
   const [isAll, setIsAll] = useState(false);
+  const [senderIdMeta, setSenderIdMeta] = useState<KeyringJson$Meta>();
   const [[maxTransfer, noFees], setMaxTransfer] = useState<[BN | null, boolean]>([null, false]);
   const [recipientId, setRecipientId] = useState<string | null>(null);
   const [senderId, setSenderId] = useState<string | null>(null);
@@ -63,6 +68,8 @@ function Transfer ({ className = '', onClose, recipientId: propRecipientId, send
   useEffect((): void => {
     const fromId = propSenderId || senderId;
     const toId = propRecipientId || recipientId;
+
+    fromId && setSenderIdMeta(getAddressMeta(fromId));
 
     if (balances && balances.accountId?.eq(fromId) && fromId && toId && api.call.transactionPaymentApi && api.tx.balances) {
       nextTick(async (): Promise<void> => {
@@ -192,9 +199,9 @@ function Transfer ({ className = '', onClose, recipientId: propRecipientId, send
                 value={isAll}
               />
             )}
-            {/* {senderIdMeta && senderIdMeta.isHardware && (
+            {!isAvailLedger && senderIdMeta?.isHardware && (
               <MarkWarning content={t(`You are using the Ledger ${settings.ledgerApp.toUpperCase()} App. If you would like to switch it, please go the "manage ledger app" in the settings.`)} />
-            )} */}
+            )}
             {!isProtected && !noReference && (
               <MarkWarning content={t('There is an existing reference count on the sender account. As such the account cannot be reaped from the state.')} />
             )}

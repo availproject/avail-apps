@@ -8,7 +8,6 @@ export { getAddressMeta } from './getAddressMeta.js';
 export { getAddressName } from './getAddressName.js';
 export { getAddressTags } from './getAddressTags.js';
 export { getContractAbi } from './getContractAbi.js';
-export { getExplorerLink } from './getExplorerLink.js';
 export { isTreasuryProposalVote } from './isTreasuryProposalVote.js';
 export { toAddress } from './toAddress.js';
 export { toShortAddress } from './toShortAddress.js';

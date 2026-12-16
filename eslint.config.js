@@ -10,9 +10,13 @@ export default [
       // add override for any (a metric ton of them, initial conversion)
       '@typescript-eslint/no-explicit-any': 'off',
       // we generally use this in isFunction, not via calling
-      '@typescript-eslint/unbound-method': 'off',
-      // allow deprecations for ledger / ledger generic which is not compatible
-      'deprecation/deprecation': 'off'
+      '@typescript-eslint/unbound-method': 'off'
+    }
+  },
+  {
+    files: ['packages/apps-config/src/api/chain/{avail,infinity}.ts'],
+    rules: {
+      'sort-keys': 'off'
     }
   }
 ];

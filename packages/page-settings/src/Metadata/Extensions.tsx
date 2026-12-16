@@ -54,7 +54,13 @@ function Extensions ({ chainInfo, className, rawMetadata }: Props): React.ReactE
         extensions[selectedIndex]
           .update(rawDef)
           .catch(() => false)
-          .then(() => toggleBusy())
+          .then((updated) => {
+            if (updated) {
+              setSelectedIndex(0);
+            }
+
+            toggleBusy();
+          })
           .catch(console.error);
       }
     },

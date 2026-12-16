@@ -37,7 +37,8 @@ function ChainImg ({ className = '', isInline, logo, onClick, withoutHl }: Props
     return [!found || logo === 'empty', img, isFa];
   }, [apiEndpoint, logo]);
 
-  const iconClassName = `${className} ui--ChainImg ${(isEmpty && !withoutHl) ? 'highlight--bg' : ''} ${isInline ? 'isInline' : ''}`;
+  const isAvail = endpoints.some(({ info, ui }) => info?.startsWith('avail') && ui.logo === img);
+  const iconClassName = `${className} ui--ChainImg ${isAvail ? 'isAvail' : ''} ${(isEmpty && !withoutHl) ? 'highlight--bg' : ''} ${isInline ? 'isInline' : ''}`;
 
   return isFa
     ? (
@@ -57,10 +58,19 @@ function ChainImg ({ className = '', isInline, logo, onClick, withoutHl }: Props
 }
 
 const STYLE = `
-  background: transparent;
+  background: white;
   border-radius: 50%;
   box-sizing: border-box;
   color: #333;
+
+  &.isAvail {
+    background: transparent;
+    border-radius: 0;
+  }
+
+  .theme--dark &.isAvail {
+    filter: drop-shadow(0 0 1px #fff);
+  }
 
   &.isInline {
     display: inline-block;

@@ -4,11 +4,8 @@
 import type { TFunction, TOptions } from '../types.js';
 import type { LinkOption } from './types.js';
 
+import { prodChains, testChains } from './avail.js';
 import { createCustom, createDev, createOwn } from './development.js';
-// import { prodChains, prodRelayKusama, prodRelayPolkadot } from './production.js';
-// import { testChains, testRelayRococo, testRelayWestend } from './testing.js';
-import { prodChains } from './production.js';
-import { testChains } from './testing.js';
 import { expandEndpoints } from './util.js';
 
 export { CUSTOM_ENDPOINT_KEY } from './development.js';
@@ -24,48 +21,20 @@ function defaultT (keyOrText: string, text?: string | TOptions, options?: TOptio
 }
 
 export function createWsEndpoints (t: TFunction = defaultT, firstOnly = false, withSort = true): LinkOption[] {
-  console.log('Create Ws Endpoints: ' + JSON.stringify(t));
+  // Collect all endpoint configs to pass to createCustom for UI lookup
+  const allEndpoints = [...prodChains, ...testChains];
 
   return [
-    ...createCustom(t),
-    // {
-    //   isDisabled: false,
-    //   isHeader: true,
-    //   isSpaced: true,
-    //   text: t('rpc.header.polkadot.relay', 'Polkadot & parachains', { ns: 'apps-config' }),
-    //   textBy: '',
-    //   ui: {},
-    //   value: ''
-    // },
-    // ...expandEndpoints(t, [prodRelayPolkadot], firstOnly, withSort),
-    // {
-    //   isDisabled: false,
-    //   isHeader: true,
-    //   text: t('rpc.header.kusama.relay', 'Kusama & parachains', { ns: 'apps-config' }),
-    //   textBy: '',
-    //   ui: {},
-    //   value: ''
-    // },
-    // ...expandEndpoints(t, [prodRelayKusama], firstOnly, withSort),
-    // {
-    //   isDisabled: false,
-    //   isHeader: true,
-    //   isSpaced: true,
-    //   text: t('rpc.header.westend.relay', 'Test Westend & parachains', { ns: 'apps-config' }),
-    //   textBy: '',
-    //   ui: {},
-    //   value: ''
-    // },
-    // ...expandEndpoints(t, [testRelayWestend], firstOnly, withSort),
-    // {
-    //   isDisabled: false,
-    //   isHeader: true,
-    //   text: t('rpc.header.rococo.relay', 'Test Rococo & parachains', { ns: 'apps-config' }),
-    //   textBy: '',
-    //   ui: {},
-    //   value: ''
-    // },
-    // ...expandEndpoints(t, [testRelayRococo], firstOnly, withSort),
+    ...createCustom(t, allEndpoints),
+    {
+      isDisabled: false,
+      isHeader: true,
+      isSpaced: true,
+      text: t('rpc.header.favorite', 'Favorite chains', { ns: 'apps-config' }),
+      textBy: '',
+      ui: {},
+      value: ''
+    },
     {
       isDisabled: false,
       isHeader: true,
@@ -79,6 +48,7 @@ export function createWsEndpoints (t: TFunction = defaultT, firstOnly = false, w
     {
       isDisabled: false,
       isHeader: true,
+      isSpaced: true,
       text: t('rpc.header.test', 'Test networks', { ns: 'apps-config' }),
       textBy: '',
       ui: {},

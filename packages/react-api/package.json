@@ -1,29 +1,29 @@
 {
-  "bugs": "https://github.com/availproject/avail-apps/issues",
+  "bugs": "https://github.com/polkadot-js/apps/issues",
   "engines": {
     "node": ">=18"
   },
-  "homepage": "https://github.com/availproject/avail-apps/tree/master/packages/react-api#readme",
+  "homepage": "https://github.com/polkadot-js/apps/tree/master/packages/react-api#readme",
   "license": "Apache-2.0",
   "name": "@polkadot/react-api",
   "private": true,
   "repository": {
     "directory": "packages/react-api",
     "type": "git",
-    "url": "https://github.com/availproject/avail-apps.git"
+    "url": "https://github.com/polkadot-js/apps.git"
   },
   "sideEffects": true,
   "type": "module",
-  "version": "0.152.2-2-x",
+  "version": "0.171.3-3-x",
   "browser": {
     "fs": false,
     "path": false
   },
   "dependencies": {
-    "@polkadot/api": "^15.8.1",
-    "@polkadot/extension-compat-metamask": "^0.58.6",
-    "@polkadot/extension-dapp": "^0.58.6",
-    "@polkadot/rpc-provider": "^15.8.1",
+    "@polkadot/api": "^17.0.1",
+    "@polkadot/extension-compat-metamask": "^0.64.1",
+    "@polkadot/extension-dapp": "^0.64.1",
+    "@polkadot/rpc-provider": "^17.0.1",
     "fflate": "^0.8.1",
     "rxjs": "^7.8.1"
   },

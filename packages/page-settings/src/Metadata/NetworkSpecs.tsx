@@ -1,16 +1,18 @@
 // Copyright 2017-2026 @polkadot/app-settings authors & contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import type { BlockNumber, RuntimeVersion } from '@polkadot/types/interfaces';
 import type { NetworkSpecsStruct } from '@polkadot/ui-settings/types';
 import type { ChainInfo, ChainType } from '../types.js';
 
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import store from 'store';
 
 import { Button, ChainImg, Input, QrNetworkSpecs, Spinner, styled, Table } from '@polkadot/react-components';
-import { useApi, useDebounce } from '@polkadot/react-hooks';
+import { useApi, useCall, useDebounce } from '@polkadot/react-hooks';
+import { formatNumber } from '@polkadot/util';
 
 import { useTranslation } from '../translate.js';
+import { resetExtensionProperties } from '../useExtensions.js';
 import ChainColorIndicator from './ChainColorIndicator.js';
 
 interface Props {
@@ -19,7 +21,7 @@ interface Props {
 }
 
 // TODO-MOONBEAM: update NetworkSpecsStruct in @polkadot/ui-settings/types
-interface NetworkSpecsStructWithType extends NetworkSpecsStruct {
+interface NetworkSpecsStructWithType extends NetworkSpecsStruct{
   chainType: ChainType
 }
 
@@ -46,9 +48,11 @@ const initialState = {
 
 function NetworkSpecs ({ chainInfo, className }: Props): React.ReactElement<Props> {
   const { t } = useTranslation();
-  const { isApiReady, systemChain } = useApi();
+  const { api, isApiReady, systemChain } = useApi();
   const [qrData, setQrData] = useState<NetworkSpecsStructWithType>(initialState);
   const debouncedQrData = useDebounce(qrData, 500);
+  const runtimeVersion = useCall<RuntimeVersion>(isApiReady && api.rpc.state.subscribeRuntimeVersion);
+  const blockNumber = useCall<BlockNumber>(isApiReady && api.derive.chain.bestNumber);
 
   const reducer = (state: NetworkSpecsStructWithType, delta: Partial<NetworkSpecsStructWithType>): NetworkSpecsStructWithType => {
     const newState = {
@@ -62,22 +66,24 @@ function NetworkSpecs ({ chainInfo, className }: Props): React.ReactElement<Prop
   };
 
   const [networkSpecs, setNetworkSpecs] = useReducer(reducer, initialState);
-  const [userExtensions, setUserExtensions] = useState<string[] | undefined>();
 
   useEffect((): void => {
-    if (chainInfo) {
-      setNetworkSpecs({
-        chainType: chainInfo.chainType,
-        color: chainInfo.color || getRandomColor(),
-        decimals: chainInfo.tokenDecimals,
-        genesisHash: chainInfo.genesisHash,
-        prefix: chainInfo.ss58Format,
-        title: systemChain,
-        unit: chainInfo.tokenSymbol
-      });
-      setUserExtensions(chainInfo.userExtensions ? Object.keys(chainInfo.userExtensions) : undefined);
-    }
+    chainInfo && setNetworkSpecs({
+      chainType: chainInfo.chainType,
+      color: chainInfo.color || getRandomColor(),
+      decimals: chainInfo.tokenDecimals,
+      genesisHash: chainInfo.genesisHash,
+      prefix: chainInfo.ss58Format,
+      title: systemChain,
+      unit: chainInfo.tokenSymbol
+    });
   }, [chainInfo, systemChain]);
+
+  const _onResetCheckAppId = useCallback((): void => {
+    if (chainInfo) {
+      resetExtensionProperties(chainInfo.genesisHash);
+    }
+  }, [chainInfo]);
 
   const _onChangeColor = useCallback(
     (color: string): void => setNetworkSpecs({ color }),
@@ -98,14 +104,6 @@ function NetworkSpecs ({ chainInfo, className }: Props): React.ReactElement<Prop
     [networkSpecs]
   );
 
-  const _onClearStore = useCallback(
-    (): void => {
-      store.clearAll();
-      console.log('Store cleared');
-    },
-    []
-  );
-
   const headerRef = useRef<[React.ReactNode?, string?, number?][]>([
     [t('chain specifications'), 'start', 2]
   ]);
@@ -120,7 +118,6 @@ function NetworkSpecs ({ chainInfo, className }: Props): React.ReactElement<Prop
       empty={t('No open tips')}
       header={headerRef.current}
     >
-
       <tr>
         <td>
           <div className='settings--networkSpecs-name'>
@@ -223,8 +220,8 @@ function NetworkSpecs ({ chainInfo, className }: Props): React.ReactElement<Prop
           <Input
             className='full'
             isDisabled
-            label={t('User extensions')}
-            value={userExtensions && userExtensions.length > 0 ? userExtensions.join(', ') : 'No signed / user extensions found'}
+            label={t('Runtime Version')}
+            value={runtimeVersion ? `${runtimeVersion.specName.toString()}/${runtimeVersion.specVersion.toNumber()}` : ''}
           />
         </td>
       </tr>
@@ -233,22 +230,30 @@ function NetworkSpecs ({ chainInfo, className }: Props): React.ReactElement<Prop
           <Input
             className='full'
             isDisabled
-            label={t('Avail apps version')}
-            value={'V1.9-RC7'}
+            label={t('Current Block')}
+            value={blockNumber ? formatNumber(blockNumber) : ''}
           />
         </td>
       </tr>
-      <tr>
-        <td>
-          <Button.Group>
-            <Button
-              icon='trash'
-              label={t('Reset extensions store')}
-              onClick={_onClearStore}
+      {chainInfo?.userExtensions?.CheckAppId && (
+        <tr>
+          <td>
+            <Input
+              className='full'
+              isDisabled
+              label={t('Extensions')}
+              value='CheckAppId'
             />
-          </Button.Group>
-        </td>
-      </tr>
+            <Button.Group>
+              <Button
+                icon='redo'
+                label={`${t('Reset')} CheckAppId`}
+                onClick={_onResetCheckAppId}
+              />
+            </Button.Group>
+          </td>
+        </tr>
+      )}
     </StyledTable>
   );
 }
@@ -260,6 +265,15 @@ const StyledTable = styled(Table)`
     .input.ui--Input input {
       border: none !important;
       background: transparent;
+    }
+  }
+
+  @media (max-width: 900px) {
+    tr {
+      &:first-child {
+        display: flex;
+        flex-direction: column;
+      }
     }
   }
 

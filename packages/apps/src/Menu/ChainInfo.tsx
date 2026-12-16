@@ -71,6 +71,10 @@ const StyledDiv = styled.div`
       height: 3rem;
       margin-right: 0.5rem;
       width: 3rem;
+
+      &.isAvail {
+        filter: brightness(0) invert(1);
+      }
     }
 
     .ui--Icon.dropdown,

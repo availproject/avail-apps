@@ -1,28 +1,28 @@
 {
   "author": "Jaco Greeff <jacogr@gmail.com>",
-  "bugs": "https://github.com/availproject/avail-apps/issues",
+  "bugs": "https://github.com/polkadot-js/apps/issues",
   "description": "An Apps portal into the Polkadot network",
   "engines": {
     "node": ">=18"
   },
-  "homepage": "https://github.com/availproject/avail-apps/tree/master/packages/apps-electron#readme",
+  "homepage": "https://github.com/polkadot-js/apps/tree/master/packages/apps-electron#readme",
   "license": "Apache-2.0",
   "name": "@polkadot/apps-electron",
   "private": true,
   "repository": {
     "directory": "packages/apps-electron",
     "type": "git",
-    "url": "https://github.com/availproject/avail-apps.git"
+    "url": "https://github.com/polkadot-js/apps.git"
   },
   "sideEffects": false,
-  "version": "0.152.2-2-x",
+  "version": "0.171.3-3-x",
   "main": "build/electron.js",
   "dependencies": {
     "electron-log": "^5.0.1",
     "electron-updater": "^6.1.7"
   },
   "devDependencies": {
-    "@polkadot/dev": "^0.83.2",
+    "@polkadot/dev": "^0.83.3",
     "@types/tmp": "^0.2.6",
     "copy-webpack-plugin": "^11.0.0",
     "electron": "28.0.0",

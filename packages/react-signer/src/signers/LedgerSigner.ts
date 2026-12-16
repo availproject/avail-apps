@@ -10,7 +10,6 @@ import type { Signer, SignerResult } from '@polkadot/api/types';
 import type { Ledger, LedgerGeneric } from '@polkadot/hw-ledger';
 import type { Registry, SignerPayloadJSON } from '@polkadot/types/types';
 
-// import { settings } from '@polkadot/ui-settings';
 import { objectSpread, u8aToHex } from '@polkadot/util';
 import { merkleizeMetadata } from '@polkadot-api/merkleize-metadata';
 
@@ -52,10 +51,10 @@ export class LedgerSigner implements Signer {
   }
 
   public async signPayload (payload: SignerPayloadJSON): Promise<SignerResult> {
-    const currApp = 'chainSpecific' as string; // settings.get().ledgerApp;
+    const ledger = this.#getLedger();
 
-    if (currApp === 'migration' || currApp === 'generic') {
-      const { address } = await (this.#getLedger() as LedgerGeneric).getAddress(
+    if ('signWithMetadata' in ledger) {
+      const { address } = await ledger.getAddress(
         this.#api.consts.system.ss58Prefix.toNumber(),
         false,
         this.#accountIndex,
@@ -64,7 +63,7 @@ export class LedgerSigner implements Signer {
       const { raw, txMetadata } = await this.getMetadataProof(payload);
 
       const buff = Buffer.from(txMetadata);
-      const { signature } = await (this.#getLedger() as LedgerGeneric).signWithMetadata(raw.toU8a(true), this.#accountIndex, this.#addressOffset, { metadata: buff });
+      const { signature } = await ledger.signWithMetadata(raw.toU8a(true), this.#accountIndex, this.#addressOffset, { metadata: buff });
 
       const extrinsic = this.#registry.createType(
         'Extrinsic',
@@ -78,7 +77,7 @@ export class LedgerSigner implements Signer {
     } else {
       // This is when the option is `chainSpecific`
       const raw = this.#registry.createType('ExtrinsicPayload', payload, { version: payload.version });
-      const { signature } = await this.#getLedger().sign(raw.toU8a(true), this.#accountIndex, this.#addressOffset);
+      const { signature } = await ledger.sign(raw.toU8a(true), this.#accountIndex, this.#addressOffset);
 
       return { id: ++id, signature };
     }

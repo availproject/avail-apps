@@ -30,38 +30,48 @@ const NOOP = () => undefined;
 
 const AVAIL_STATUS = ['queued', 'qr', 'signing'];
 
-async function withSafeDataProofJson<T> (api: ApiPromise, call: () => Promise<T>): Promise<T> {
-  const ws = (api as unknown as { _rpcCore?: { provider?: { __internal__websocket?: WebSocket | null } } })._rpcCore?.provider?.__internal__websocket;
-  const onmessage = ws?.onmessage;
+async function queryDataProof (api: ApiPromise, url: string, method: string, values: unknown[]): Promise<unknown> {
+  const params: (number | string)[] = [api.registry.createType('u32', values[0]).toNumber()];
 
-  if (ws && onmessage) {
-    ws.onmessage = (event: MessageEvent<string>): void => {
-      onmessage.call(ws, {
-        ...event,
-        data: event.data
-          .replace(/"id":(\d{16,})/g, '"id":"$1"')
-          .replace(/"amount":(\d{16,})/g, '"amount":"$1"')
-      });
-    };
+  if (values[1] !== undefined) {
+    params.push(api.registry.createType('Hash', values[1]).toHex());
   }
 
+  const socket = new WebSocket(url);
+  const timeout = setTimeout(() => socket.close(), 30000);
+
   try {
-    return await call();
-  } finally {
-    if (ws && onmessage) {
-      ws.onmessage = onmessage;
+    const response = await new Promise<string>((resolve, reject) => {
+      socket.onopen = () => socket.send(JSON.stringify({ id: 1, jsonrpc: '2.0', method, params }));
+      socket.onmessage = ({ data }: MessageEvent<string>) => resolve(data);
+      socket.onclose = () => reject(new Error('Data proof connection closed'));
+      socket.onerror = () => reject(new Error('Data proof request failed'));
+    });
+    const parsed: unknown = JSON.parse(response.replace(/("(?:id|amount)"\s*:\s*)(\d{16,})(?=\s*[,}])/g, '$1"$2"'));
+
+    assert(parsed && typeof parsed === 'object', 'Invalid data proof response');
+
+    if ('error' in parsed) {
+      throw new Error(JSON.stringify(parsed.error));
     }
+
+    assert('result' in parsed, 'Missing data proof');
+
+    return api.registry.createType('ProofResponse', parsed.result);
+  } finally {
+    clearTimeout(timeout);
+    socket.close();
   }
 }
 
-async function submitRpc (api: ApiPromise, { method, section }: DefinitionRpcExt, values: unknown[]): Promise<QueueTxResult> {
+async function submitRpc (api: ApiPromise, apiUrl: string | undefined, { method, section }: DefinitionRpcExt, values: unknown[]): Promise<QueueTxResult> {
   try {
     const rpc = api.rpc as unknown as Record<string, Record<string, (...params: unknown[]) => Promise<unknown>>>;
 
     assert(isFunction(rpc[section]?.[method]), `api.rpc.${section}.${method} does not exist`);
 
-    const result = section === 'kate' && method === 'queryDataProof'
-      ? await withSafeDataProofJson(api, () => rpc[section][method](...values))
+    const result = apiUrl && method === 'queryDataProof' && (section === 'kate' || section === 'bridge')
+      ? await queryDataProof(api, apiUrl, `${section}_${method}`, values)
       : await rpc[section][method](...values);
 
     console.log('submitRpc: result ::', loggerFormat(result));
@@ -80,12 +90,12 @@ async function submitRpc (api: ApiPromise, { method, section }: DefinitionRpcExt
   }
 }
 
-async function sendRpc (api: ApiPromise, queueSetTxStatus: QueueTxMessageSetStatus, { id, rpc, values = [] }: QueueTx): Promise<void> {
+async function sendRpc (api: ApiPromise, apiUrl: string | undefined, queueSetTxStatus: QueueTxMessageSetStatus, { id, rpc, values = [] }: QueueTx): Promise<void> {
   if (rpc) {
     queueSetTxStatus(id, 'sending');
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-    const { error, result, status } = await submitRpc(api, rpc, values);
+    const { error, result, status } = await submitRpc(api, apiUrl, rpc, values);
 
     queueSetTxStatus(id, status, result, error);
   }
@@ -115,7 +125,7 @@ function extractCurrent (txqueue: QueueTx[]): ItemState {
 }
 
 function Signer ({ children, className = '' }: Props): React.ReactElement<Props> {
-  const { api } = useApi();
+  const { api, apiUrl, isLocalFork } = useApi();
   const { t } = useTranslation();
   const { queueSetTxStatus, txqueue } = useQueue();
   const [isQueueSubmit, setIsQueueSubmit] = useState(false);
@@ -131,8 +141,8 @@ function Signer ({ children, className = '' }: Props): React.ReactElement<Props>
 
   useEffect((): void => {
     isRpc && currentItem &&
-      sendRpc(api, queueSetTxStatus, currentItem).catch(console.error);
-  }, [api, isRpc, currentItem, queueSetTxStatus]);
+      sendRpc(api, isLocalFork ? undefined : apiUrl, queueSetTxStatus, currentItem).catch(console.error);
+  }, [api, apiUrl, isLocalFork, isRpc, currentItem, queueSetTxStatus]);
 
   const _onCancel = useCallback(
     (): void => {

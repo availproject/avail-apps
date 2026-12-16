@@ -20,16 +20,14 @@ import type { AddressFlags, AddressProxy, ExtendedSignerOptions, QrState } from 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { web3FromSource } from '@polkadot/extension-dapp';
-import { Button, ErrorBoundary, Modal, Output, styled, Toggle } from '@polkadot/react-components';
+import { Button, ErrorBoundary, InputNumber, Modal, Output, styled, Toggle } from '@polkadot/react-components';
 import { useApi, useLedger, useQueue, useToggle } from '@polkadot/react-hooks';
 import { keyring } from '@polkadot/ui-keyring';
-// import { settings } from '@polkadot/ui-settings';
 import { assert, BN_ZERO, nextTick } from '@polkadot/util';
 import { addressEq } from '@polkadot/util-crypto';
 
 import { AccountSigner, LedgerSigner, QrSigner } from './signers/index.js';
 import Address from './Address.js';
-import AppId from './AppId.js';
 import PayWithAsset from './PayWithAsset.js';
 import Qr from './Qr.js';
 import SignFields from './SignFields.js';
@@ -168,11 +166,9 @@ async function wrapTx (api: ApiPromise, currentItem: QueueTx, { isMultiCall, mul
 
     const { threshold, who } = extractExternal(multiRoot);
     const others = who.filter((w) => w !== signAddress);
-    let timepoint: Timepoint | null = null;
 
-    if (info.isSome) {
-      timepoint = info.unwrap().when;
-    }
+    // Check if this is the first approval (no existing multisig)
+    const timepoint: Timepoint | null = info.isNone ? null : info.unwrap().when;
 
     tx = isMultiCall
       ? api.tx[multiModule].asMulti.meta.args.length === 5
@@ -245,13 +241,15 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
   const [isSubmit, setIsSubmit] = useState(true);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [senderInfo, setSenderInfo] = useState<AddressProxy>(() => ({ isMultiCall: false, isUnlockCached: false, multiRoot: null, proxyRoot: null, signAddress: requestAddress, signPassword: '' }));
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
   const [signedOptions, setSignedOptions] = useState<ExtendedSignerOptions>({});
   const [signedTx, setSignedTx] = useState<string | null>(null);
   const [{ innerHash, innerTx }, setCallInfo] = useState<InnerTx>(EMPTY_INNER);
+  const hasAppId = !currentItem.payload && api.registry.signedExtensions.includes('CheckAppId');
+  const [appId, setAppId] = useState<BN | undefined>(BN_ZERO);
+  const invalidAppId = hasAppId && appId === undefined;
+  const appIdOptions = useMemo(() => hasAppId ? { appId } : {}, [appId, hasAppId]);
   const [tip, setTip] = useState<BN | undefined>();
   const [initialIsQueueSubmit] = useState(isQueueSubmit);
-  const [appId, setAppId] = useState(BN_ZERO);
 
   useEffect((): void => {
     setFlags(tryExtract(senderInfo.signAddress));
@@ -295,15 +293,14 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
           passwordError = unlockAccount(senderInfo);
         } else if (flags.isHardware) {
           try {
-            const currApp = 'chainSpecific' as string; // settings.get().ledgerApp;
             const ledger = getLedger();
 
-            if (currApp === 'migration' || currApp === 'generic') {
-              const { address } = await (ledger as LedgerGeneric).getAddress(api.consts.system.ss58Prefix.toNumber(), false, flags.accountOffset, flags.addressOffset);
+            if ('signWithMetadata' in ledger) {
+              const { address } = await ledger.getAddress(api.consts.system.ss58Prefix.toNumber(), false, flags.accountOffset, flags.addressOffset);
 
               console.log(`Signing with Ledger address ${address}`);
             } else {
-              const { address } = await (ledger as Ledger).getAddress(false, flags.accountOffset, flags.addressOffset);
+              const { address } = await ledger.getAddress(false, flags.accountOffset, flags.addressOffset);
 
               console.log(`Signing with Ledger address ${address}`);
             }
@@ -343,16 +340,15 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
       if (senderInfo.signAddress) {
         const [tx, [status, pairOrAddress, options, isMockSign]] = await Promise.all([
           wrapTx(api, currentItem, senderInfo),
-          extractParams(api, senderInfo.signAddress, { appId, nonce: -1, tip, withSignedTransaction: true, ...signedOptions } as Partial<SignerOptions>, getLedger, setQrState)
+          extractParams(api, senderInfo.signAddress, { nonce: -1, tip, withSignedTransaction: true, ...appIdOptions, ...signedOptions }, getLedger, setQrState)
         ]);
 
         queueSetTxStatus(currentItem.id, status);
-        console.log(`Options: ${JSON.stringify(options)}`);
 
         await signAndSend(queueSetTxStatus, currentItem, tx, pairOrAddress, options, api, isMockSign);
       }
     },
-    [api, appId, getLedger, signedOptions, tip]
+    [api, appIdOptions, getLedger, signedOptions, tip]
   );
 
   const _onSign = useCallback(
@@ -360,17 +356,21 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
       if (senderInfo.signAddress) {
         const [tx, [, pairOrAddress, options, isMockSign]] = await Promise.all([
           wrapTx(api, currentItem, senderInfo),
-          extractParams(api, senderInfo.signAddress, { ...signedOptions, tip, withSignedTransaction: true } as Partial<SignerOptions>, getLedger, setQrState)
+          extractParams(api, senderInfo.signAddress, { ...signedOptions, tip, withSignedTransaction: true, ...appIdOptions }, getLedger, setQrState)
         ]);
 
         setSignedTx(await signAsync(queueSetTxStatus, currentItem, tx, pairOrAddress, options, api, isMockSign));
       }
     },
-    [api, getLedger, signedOptions, tip]
+    [api, appIdOptions, getLedger, signedOptions, tip]
   );
 
   const _doStart = useCallback(
     (): void => {
+      if (invalidAppId) {
+        return;
+      }
+
       setBusy(true);
 
       nextTick((): void => {
@@ -398,7 +398,7 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
           });
       });
     },
-    [_onSend, _onSendPayload, _onSign, _unlock, currentItem, isSubmit, queueSetTxStatus, senderInfo]
+    [_onSend, _onSendPayload, _onSign, _unlock, currentItem, invalidAppId, isSubmit, queueSetTxStatus, senderInfo]
   );
 
   const signLabel = useMemo(() => {
@@ -419,7 +419,7 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
     }
   }, [flags.isQr, flags.isLocal, isSubmit, t]);
 
-  const isAutoCapable = senderInfo.signAddress && (queueSize > 1) && isSubmit && !(flags.isHardware || flags.isMultisig || flags.isProxied || flags.isQr || flags.isUnlockable) && !isRenderError;
+  const isAutoCapable = !invalidAppId && senderInfo.signAddress && (queueSize > 1) && isSubmit && !(flags.isHardware || flags.isMultisig || flags.isProxied || flags.isQr || flags.isUnlockable) && !isRenderError;
 
   if (!isBusy && isAutoCapable && initialIsQueueSubmit) {
     setBusy(true);
@@ -451,7 +451,6 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
                   accountId={senderInfo.signAddress}
                   currentItem={currentItem}
                   onError={toggleRenderError}
-                  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
                   signerOptions={signedOptions}
                 />
                 <Address
@@ -465,9 +464,18 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
                   <>
                     <PayWithAsset onChangeFeeAsset={setSignedOptions} />
                     <Tip onChange={setTip} />
+                    {hasAppId && (
+                      <Modal.Columns>
+                        <InputNumber
+                          bitLength={32}
+                          defaultValue={BN_ZERO}
+                          label='App ID'
+                          onChange={setAppId}
+                        />
+                      </Modal.Columns>
+                    )}
                   </>
                 )}
-                <AppId onChange={setAppId} />
                 {!isSubmit && (
                   <SignFields
                     address={senderInfo.signAddress}
@@ -510,7 +518,7 @@ function TxSigned ({ className, currentItem, isQueueSubmit, queueSize, requestAd
               : 'sign-in-alt'
           }
           isBusy={isBusy}
-          isDisabled={!senderInfo.signAddress || isRenderError}
+          isDisabled={!senderInfo.signAddress || isRenderError || invalidAppId}
           label={signLabel}
           onClick={_doStart}
           tabIndex={2}

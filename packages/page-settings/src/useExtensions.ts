@@ -25,11 +25,11 @@ interface Extensions {
 }
 
 interface ExtensionProperties {
+  appIdSpec?: number;
   extensionVersion: string;
   tokenDecimals: number;
   tokenSymbol: string;
   ss58Format?: number;
-  userExtensionsLoadedOnSpec?: number
 }
 
 type SavedProperties = Record<string, ExtensionProperties>;
@@ -43,17 +43,22 @@ function triggerAll (): void {
   [...triggers.values()].forEach((trigger) => trigger(Date.now()));
 }
 
+export function resetExtensionProperties (genesisHash: MetadataDef['genesisHash']): void {
+  store.remove(`properties:${genesisHash}`);
+  triggerAll();
+}
+
 // save the properties for a specific extension
-function saveProperties (api: ApiPromise, { name, version }: InjectedExtension, hasLoadedUserExtensionsOnSpec: number): void {
+function saveProperties (api: ApiPromise, { name, version }: InjectedExtension, appIdSpec?: number): void {
   const storeKey = `properties:${api.genesisHash.toHex()}`;
   const allProperties = store.get(storeKey, {}) as SavedProperties;
 
   allProperties[name] = {
+    appIdSpec,
     extensionVersion: version,
     ss58Format: api.registry.chainSS58,
     tokenDecimals: api.registry.chainDecimals[0],
-    tokenSymbol: api.registry.chainTokens[0],
-    userExtensionsLoadedOnSpec: hasLoadedUserExtensionsOnSpec
+    tokenSymbol: api.registry.chainTokens[0]
   };
 
   store.set(storeKey, allProperties);
@@ -63,19 +68,22 @@ function saveProperties (api: ApiPromise, { name, version }: InjectedExtension, 
 function hasCurrentProperties (api: ApiPromise, { extension }: ExtensionKnown): boolean {
   const allProperties = store.get(`properties:${api.genesisHash.toHex()}`, {}) as SavedProperties;
 
+  if (api.registry.signedExtensions.includes('CheckAppId') && allProperties[extension.name]?.appIdSpec !== api.runtimeVersion.specVersion.toNumber()) {
+    return false;
+  }
+
   // when we don't have properties yet, assume nothing has changed and store
   if (!allProperties[extension.name]) {
-    saveProperties(api, extension, 0);
+    saveProperties(api, extension);
 
     return true;
   }
 
-  const { ss58Format, tokenDecimals, tokenSymbol, userExtensionsLoadedOnSpec } = allProperties[extension.name];
+  const { ss58Format, tokenDecimals, tokenSymbol } = allProperties[extension.name];
 
   return ss58Format === api.registry.chainSS58 &&
     tokenDecimals === api.registry.chainDecimals[0] &&
-    tokenSymbol === api.registry.chainTokens[0] &&
-    ((tokenSymbol !== 'AVL' && tokenSymbol !== 'AVAIL') || (userExtensionsLoadedOnSpec !== undefined && userExtensionsLoadedOnSpec > 0));
+    tokenSymbol === api.registry.chainTokens[0];
 }
 
 // filter extensions based on the properties we have available
@@ -114,16 +122,9 @@ async function getExtensionInfo (api: ApiPromise, extension: InjectedExtension):
 
         try {
           isOk = await metadata.provide(def);
-          const hasLoadedUserExtensions = !!def.userExtensions;
-          const maybeSpec = await api.query.system.lastRuntimeUpgrade();
-          let spec = 0;
-
-          if (maybeSpec.isSome) {
-            spec = maybeSpec.unwrap().specVersion.toNumber();
-          }
 
           if (isOk) {
-            saveProperties(api, extension, hasLoadedUserExtensions ? spec : 0);
+            saveProperties(api, extension, def.userExtensions?.CheckAppId ? def.specVersion : undefined);
             triggerAll();
           }
         } catch {
@@ -149,7 +150,7 @@ async function getKnown (api: ApiPromise, extensions: InjectedExtension[], _: nu
 const EMPTY_STATE = { count: 0, extensions: [] };
 
 function useExtensionsImpl (): Extensions {
-  const { api, extensions, isApiReady } = useApi();
+  const { api, extensions, isApiReady, isDevelopment } = useApi();
   const [all, setAll] = useState<ExtensionKnown[] | undefined>();
   const [trigger, setTrigger] = useState(0);
 
@@ -170,10 +171,10 @@ function useExtensionsImpl (): Extensions {
   }, [api, extensions, trigger]);
 
   return useMemo(
-    () => !isApiReady || !all
+    () => isDevelopment || !isApiReady || !all
       ? EMPTY_STATE
       : filterAll(api, all),
-    [all, api, isApiReady]
+    [all, api, isApiReady, isDevelopment]
   );
 }
 

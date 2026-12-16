@@ -13,7 +13,7 @@ import { formatBalance, isNumber } from '@polkadot/util';
 import { base64Encode } from '@polkadot/util-crypto';
 
 function useChainInfoImpl (): ChainInfo | null {
-  const { api, apiEndpoint, isApiReady, isEthereum, specName, systemChain, systemName } = useApi();
+  const { api, apiEndpoint, isApiReady, isEthereum, specName, specVersion, systemChain, systemName } = useApi();
 
   return useMemo(
     () => isApiReady
@@ -26,17 +26,17 @@ function useChainInfoImpl (): ChainInfo | null {
         genesisHash: api.genesisHash.toHex(),
         icon: getSystemIcon(systemName, specName),
         metaCalls: base64Encode(api.runtimeMetadata.asCallsOnly.toU8a()),
-        specVersion: api.runtimeVersion.specVersion.toNumber(),
+        specVersion: Number(specVersion),
         ss58Format: isNumber(api.registry.chainSS58)
           ? api.registry.chainSS58
           : DEFAULT_SS58.toNumber(),
         tokenDecimals: (api.registry.chainDecimals || [DEFAULT_DECIMALS.toNumber()])[0],
         tokenSymbol: (api.registry.chainTokens || formatBalance.getDefaults().unit)[0],
         types: getSpecTypes(api.registry, systemChain, api.runtimeVersion.specName, api.runtimeVersion.specVersion) as unknown as Record<string, string>,
-        userExtensions: getSpecExtensions(api.registry, systemChain, api.runtimeVersion.specName)
+        userExtensions: getSpecExtensions(api.registry, systemChain, specName)
       }
       : null,
-    [api, apiEndpoint, isApiReady, specName, systemChain, systemName, isEthereum]
+    [api, apiEndpoint, isApiReady, specName, specVersion, systemChain, systemName, isEthereum]
   );
 }
 

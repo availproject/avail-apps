@@ -1,6 +1,6 @@
 {
-  "short_name": "Avail Apps",
-  "name": "Apps for interacting with the Avail Network",
+  "short_name": "Avail Explorer",
+  "name": "Avail Explorer",
   "icons": [
     {
       "src": "favicon.ico",

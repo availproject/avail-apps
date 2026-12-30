@@ -6,6 +6,7 @@ import type { CollectiveType } from '@polkadot/react-hooks/types';
 
 import React, { useCallback, useState } from 'react';
 
+import { AVAIL_NETWORK_GENESIS } from '@polkadot/apps-config';
 import { Button, InputAddress, InputNumber, Modal, TxButton } from '@polkadot/react-components';
 import { useApi, useCollectiveInstance, useModal } from '@polkadot/react-hooks';
 import { Extrinsic } from '@polkadot/react-params';
@@ -29,15 +30,17 @@ interface ProposalState {
 
 // TODO We probably want to pull this from config
 const DEFAULT_THRESHOLD = 5 / 7;
+const MAINNET_THRESHOLD = 4 / 6;
 
-function Propose ({ defaultThreshold = DEFAULT_THRESHOLD, defaultValue, filter, isMember, members, type }: Props): React.ReactElement<Props> | null {
+function Propose ({ defaultThreshold, defaultValue, filter, isMember, members, type }: Props): React.ReactElement<Props> | null {
   const { t } = useTranslation();
   const { api, apiDefaultTxSudo } = useApi();
   const { isOpen, onClose, onOpen } = useModal();
+  const thresholdRatio = defaultThreshold ?? (api.genesisHash.eq(AVAIL_NETWORK_GENESIS) ? MAINNET_THRESHOLD : DEFAULT_THRESHOLD);
   const [accountId, setAcountId] = useState<string | null>(null);
   const [{ proposal, proposalLength }, setProposal] = useState<ProposalState>({ proposalLength: 0 });
   const [[threshold, hasThreshold], setThreshold] = useState<[BN | null, boolean]>([
-    new BN(Math.min(members.length, Math.ceil(members.length * defaultThreshold))),
+    new BN(Math.min(members.length, Math.ceil(members.length * thresholdRatio))),
     true
   ]);
   const modLocation = useCollectiveInstance(type);
